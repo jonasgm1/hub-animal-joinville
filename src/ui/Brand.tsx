@@ -1,9 +1,13 @@
 export default function Brand() {
   return (
     <a className="brand" href="/">
-      <span className="brand-icon" aria-hidden="true">
-        ♡
-      </span>
+      <img
+        className="brand-icon"
+        src="/brand.svg"
+        alt=""
+        width="36"
+        height="36"
+      />
       <span>
         Hub Animal <span className="brand-city">Joinville</span>
       </span>
