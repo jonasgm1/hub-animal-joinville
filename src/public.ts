@@ -170,16 +170,18 @@ async function home(db: D1Database): Promise<PublicView> {
             <label><span class="sr-only">Buscar serviços</span><input type="search" name="q" placeholder="Ex.: castração ou resgate" maxlength="200"></label>
             <button>Buscar</button>
           </form>
-          ${urgent.length ? `<nav class="urgent" aria-label="Ajuda urgente"><strong>Ajuda urgente</strong>${urgent.join("")}</nav>` : ""}
         </div>
+        ${urgent.length ? `<nav class="urgent" aria-label="Ajuda urgente"><div class="wrap urgent-inner"><strong>Ajuda urgente</strong>${urgent.join("")}</div></nav>` : ""}
         <img class="hero-art" src="/plates/joinville-depois-da-chuva.webp" alt="" width="1152" height="768" fetchpriority="high">
       </section>
+      <div class="wrap home-content">
       ${shortcuts.length ? `<section class="home-block">${sectionHeading("Serviços em destaque", link("/servicos", "Ver todos os serviços"))}<ul class="shortcuts">${shortcuts.join("")}</ul></section>` : ""}
       <section class="home-block fair-board" aria-labelledby="feiras">
         <div class="section-head"><h2 id="feiras">Próximas feiras</h2>${link("/agenda", "Ver agenda completa")}</div>
         <p class="event-reminder">${esc(eventReminder)}</p>
         ${next.length ? eventList(next, true) : empty("Nenhuma feira confirmada para as próximas datas.")}
       </section>
+      </div>
     </div>`,
   };
 }
