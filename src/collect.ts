@@ -5,7 +5,7 @@ import { type Entry, localUTC, slugify } from "./model";
 
 export interface MonitorSource {
   id: string;
-  kind: "events" | "service";
+  kind: "events" | "service" | "calendar";
   url: string;
   title: string;
 }
@@ -18,16 +18,17 @@ interface Observation {
 type FetchPage = (url: string, init: RequestInit) => Promise<Response>;
 
 const publisher = "https://www.joinville.sc.gov.br";
-const robotsUrl = publisher + "/robots.txt";
+const calendarOrigin = "https://muellerjoinville.com.br";
 const agent = "AnimalJoinville";
 const pageLimit = 700 * 1024;
 export const monitorSources: MonitorSource[] = registry.map(
   ({ id, kind, url, title }) => {
-    if (
-      (kind !== "events" && kind !== "service") ||
-      new URL(url).origin !== publisher
-    ) {
-      throw new Error("Fonte fora do catálogo municipal.");
+    if (!(
+      ((kind === "events" || kind === "service") &&
+        new URL(url).origin === publisher) ||
+      (kind === "calendar" && new URL(url).origin === calendarOrigin)
+    )) {
+      throw new Error("Fonte fora do catálogo de coleta.");
     }
     return { id, kind, url, title };
   },
@@ -360,7 +361,8 @@ export async function observe(
   const known = monitorSources.find(
     (s) => s.id === source.id && s.url === source.url && s.kind === source.kind,
   );
-  if (!known) throw new Error("Fonte fora do catálogo municipal.");
+  if (!known) throw new Error("Fonte fora do catálogo de coleta.");
+  const robotsUrl = new URL("/robots.txt", known.url).href;
   const rules = await download(robotsUrl, fetcher, "text/plain");
   if (!/^\s*user-agent\s*:/im.test(rules))
     throw new Error("Diretrizes robots.txt inválidas.");
@@ -376,6 +378,18 @@ export async function observe(
     return download(url, fetcher, "text/html");
   };
   const html = await page(known.url);
+  if (known.kind === "calendar") {
+    const excerpt =
+      /Confira a programação\s+\d{4}([\s\S]{0,9000}?)(?:Valor:|<\/article>)/i.exec(
+        html,
+      );
+    if (!excerpt)
+      throw new Error("Estrutura alterada: programação do calendário ausente.");
+    const schedule = text(excerpt[0].replace(/<br\s*\/?\s*>/gi, " "));
+    if (!/\b\d{2}\/\d{2}\b/.test(schedule))
+      throw new Error("Estrutura alterada: datas do calendário ausentes.");
+    return [{ url: known.url, context: schedule }];
+  }
   if (known.kind === "service")
     return [await describe(html, known.url, known.kind)];
   const found = [];
