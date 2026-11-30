@@ -198,3 +198,29 @@ describe("Coleta automática", () => {
     expect(detail).toContain(article);
   });
 });
+
+describe("Mapa de locais públicos", () => {
+  it("oferece filtros GET, limita a incorporação a um local revisado e preserva o CSP das outras rotas", async () => {
+    const { call } = setup();
+    const results = await call("/mapa?tipo=servicos&q=microchipagem");
+    expect(results.headers.get("Permissions-Policy")).toContain(
+      "geolocation=(self)",
+    );
+    const text = await results.text();
+    expect(text).toContain('href="/servicos/microchipagem"');
+    expect(text).not.toContain("<iframe");
+    const chosen = await (await call("/mapa?tipo=servicos&local=cbea")).text();
+    expect(chosen).toContain(
+      "https://www.openstreetmap.org/export/embed.html?",
+    );
+    expect(chosen).toContain("Colaboradores do OpenStreetMap");
+    const invalid = await (
+      await call("/mapa?local=https://example.net")
+    ).text();
+    expect(invalid).not.toContain("<iframe");
+    const services = await call("/servicos");
+    expect(services.headers.get("Permissions-Policy")).toContain(
+      "geolocation=()",
+    );
+  });
+});

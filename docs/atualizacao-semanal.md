@@ -48,3 +48,22 @@ Serviços e organizações seguem o mesmo princípio; use as entradas existentes
 ## Redes sociais
 
 A coleta automática não lê Instagram, Facebook nem WhatsApp. Se a equipe usar alguma ferramenta para levantar publicações dessas redes, ela roda fora deste projeto, sob as regras de cada plataforma, e o resultado entra aqui só depois de conferido por uma pessoa.
+
+## Locais no mapa
+
+A lista `data/public-places.json` registra apenas locais públicos revisados,
+com endereço, coordenadas, fontes e data da conferência. Use o endereço
+exatamente como no catálogo. Se o local mudar ou não puder ser confirmado,
+retire o ponto. A coleta de notícias não cria pontos. Para os locais iniciais
+a equipe comparou os endereços publicados com referências de mapas e usou o
+ponto do estabelecimento, sem indicar a porta de entrada.
+
+O servidor público do Nominatim não é consultado pelo site nem pela coleta.
+A política permite uso pontual com identificação, cache e até uma chamada por
+segundo, mas restringe buscas sistemáticas e autocomplete. O site usa o mapa
+incorporável padrão do OpenStreetMap sob demanda, com atribuição ODbL e sem
+download de tiles pelo Worker. A lista textual funciona sem o mapa. A opção
+de proximidade não grava nem envia coordenadas do visitante.
+
+- [Política do Nominatim](https://operations.osmfoundation.org/policies/nominatim/)
+- [Política de tiles OSM](https://operations.osmfoundation.org/policies/tiles/)

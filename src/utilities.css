@@ -1,1 +1,8 @@
 @import "tailwindcss/utilities" layer(utilities);
+
+.map-frame {
+  display: block;
+  width: 100%;
+  max-width: 600px;
+  border: 1px solid currentColor;
+}
