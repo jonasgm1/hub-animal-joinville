@@ -1,19 +1,12 @@
-@font-face {
-  font-family: "Source Serif 4";
-  src: url("/fonts/source-serif-4-latin-700-normal.woff2") format("woff2");
-  font-weight: 700;
-  font-display: swap;
-}
-
 :root {
   color-scheme: light;
-  --display: "Source Serif 4", Georgia, serif;
-  --canvas: #fff8ec;
+  --display: system-ui, sans-serif;
+  --canvas: #fcfaf5;
   --surface: #fff;
   --ink: #142e33;
   --muted: #40565a;
-  --green: #12515a;
-  --green-dark: #093e44;
+  --green: #123c6a;
+  --green-dark: #11254b;
   --sage: #e9f1ed;
   --line: #ded9cd;
   --input-line: #829487;
@@ -223,43 +216,95 @@ main.wrap:has(> .home) {
   width: 100%;
   padding-top: 0;
 }
-.hero-story {
+section.hero {
   display: grid;
-  align-items: end;
-  min-height: clamp(30rem, 46vw, 44rem);
-  isolation: isolate;
-  background: var(--green-dark);
+  grid-template-columns: minmax(0, 1.65fr) repeat(2, minmax(0, 1fr));
+  grid-template-rows: minmax(16rem, auto) clamp(9rem, 14vw, 13rem) auto auto;
+  gap: 0.45rem;
+  background: var(--canvas);
 }
-.hero-art,
 .hero-title {
-  grid-area: 1 / 1;
-}
-.hero-art {
-  z-index: -1;
+  grid-area: 1 / 2 / 2 / 4;
+  align-content: center;
   width: 100%;
-  height: clamp(30rem, 46vw, 44rem);
-  object-fit: cover;
-  object-position: center 46%;
-}
-.hero-title {
-  padding-bottom: clamp(1.25rem, 4vw, 3rem);
+  padding: clamp(1.4rem, 3.5vw, 3.5rem);
+  background: #bfe6f7;
 }
 .hero-title h1 {
-  width: fit-content;
-  max-width: 15ch;
-  padding: 0.28em 0.45em 0.36em;
-  background: #112d34;
-  color: #fff8ec;
+  max-width: 14ch;
+  color: #11254b;
   font-family: var(--display);
-  font-size: clamp(2.55rem, 5.9vw, 6rem);
-  line-height: 0.99;
-  letter-spacing: -0.053em;
+  font-size: clamp(2.25rem, 4.6vw, 4.9rem);
+  line-height: 1;
+  font-weight: 820;
+  letter-spacing: -0.058em;
 }
 .hero-title h1 span {
-  color: #ffb885;
+  display: block;
+  color: #123c6a;
+}
+.hero-art {
+  grid-area: 1 / 1 / 3 / 2;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  object-fit: cover;
+}
+.hero-tile {
+  position: relative;
+  display: grid;
+  min-height: 0;
+  overflow: hidden;
+  background: #11254b;
+  text-decoration: none;
+}
+.hero-tile img {
+  grid-area: 1 / 1;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  object-fit: cover;
+  object-position: 50% 43%;
+}
+.hero-tile span {
+  grid-area: 1 / 1;
+  align-self: end;
+  justify-self: start;
+  margin: 0.65rem;
+  padding: 0.45rem 0.65rem;
+  background: #11254b;
+  color: white;
+  font-weight: 750;
+}
+.hero-tile:hover span {
+  background: #bfe6f7;
+  color: #11254b;
+}
+.hero-tile:focus-visible {
+  outline-offset: -4px;
+  outline-color: #ffcb90;
+}
+.hero-fairs {
+  grid-area: 2 / 2;
+}
+.hero-services {
+  grid-area: 2 / 3;
 }
 .finder {
-  background: #bfe6f7;
+  grid-area: 3 / 1 / 4 / -1;
+  background: #11254b;
+  color: white;
+}
+.finder :focus-visible {
+  outline-color: #ffcb90;
+}
+.searchtag button {
+  background: #ffb06e;
+  color: #261b12;
+  border-color: #ffb06e;
+}
+.searchtag button:hover {
+  background: #ffcc9f;
 }
 .finder-inner {
   display: grid;
@@ -283,6 +328,7 @@ main.wrap:has(> .home) {
   min-width: 0;
 }
 .urgent {
+  grid-area: 4 / 1 / 5 / -1;
   background: #faaf72;
   color: #302017;
 }
@@ -318,8 +364,8 @@ main.wrap:has(> .home) {
 }
 .fair-board {
   padding: 1.15rem clamp(1rem, 2.4vw, 1.75rem);
-  background: #f3e6d3;
-  border-top: 4px solid var(--warm-ink);
+  background: #e0f3fb;
+  border-top: 4px solid #123c6a;
 }
 .fair-board .section-head {
   align-items: start;
@@ -575,34 +621,30 @@ form ~ section {
 }
 @media (max-width: 54rem) {
   section.hero {
-    display: flex;
-    flex-direction: column;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: auto;
   }
-  .hero-story {
-    display: contents;
+  .hero-title,
+  .finder,
+  .urgent,
+  .hero-art {
+    grid-area: auto / 1 / auto / -1;
+  }
+  .hero-title {
+    padding: 1.6rem 1rem;
   }
   .hero-art {
-    order: 2;
-    z-index: auto;
     height: auto;
     max-height: 26rem;
     aspect-ratio: 3 / 2;
   }
-  .hero-title h1 {
-    padding: 0;
-    background: transparent;
+  .hero-tile {
+    grid-area: auto;
+    min-height: 7rem;
+    max-height: 12rem;
   }
-  .hero-title {
-    width: 100%;
-    padding: 1.35rem 1rem;
-    background: var(--green-dark);
-  }
-  .finder-inner {
-    grid-template-columns: 1fr;
-  }
-  .home-content {
-    grid-template-columns: 1fr;
-  }
+  .finder-inner,
+  .home-content,
   .tags {
     grid-template-columns: 1fr;
   }

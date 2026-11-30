@@ -163,12 +163,9 @@ async function home(db: D1Database): Promise<PublicView> {
       "Encontre serviços de proteção animal, contatos oficiais, feiras de adoção e organizações de Joinville, Santa Catarina.",
     body: `<div class="home">
       <section class="hero" aria-labelledby="pergunta">
-        <div class="hero-story">
           <div class="wrap hero-title">
             <h1 id="pergunta">Encontre ajuda para animais <span>em Joinville</span></h1>
           </div>
-          <img class="hero-art" src="/plates/joinville-depois-da-chuva.webp" alt="" width="1152" height="768" fetchpriority="high">
-        </div>
         <div class="finder">
           <div class="wrap finder-inner">
             <p>Consulte serviços gratuitos, contatos oficiais e feiras de adoção.</p>
@@ -179,6 +176,9 @@ async function home(db: D1Database): Promise<PublicView> {
           </div>
         </div>
         ${urgent.length ? `<nav class="urgent" aria-label="Ajuda urgente"><div class="wrap urgent-inner"><strong>Ajuda urgente</strong>${urgent.join("")}</div></nav>` : ""}
+          <img class="hero-art" src="/plates/joinville-depois-da-chuva.webp" alt="" width="1152" height="768" fetchpriority="high">
+          <a class="hero-tile hero-fairs" href="/agenda"><img src="/plates/feira-ilustrada.webp" alt="" width="520" height="520"><span>Feiras de adoção</span></a>
+          <a class="hero-tile hero-services" href="/servicos"><img src="/plates/atendimento-ilustrado.webp" alt="" width="520" height="520"><span>Serviços gratuitos</span></a>
       </section>
       <div class="wrap home-content">
       ${shortcuts.length ? `<section class="home-block">${sectionHeading("Serviços em destaque", link("/servicos", "Ver todos os serviços"))}<ul class="shortcuts">${shortcuts.join("")}</ul></section>` : ""}
