@@ -198,3 +198,78 @@ describe("Coleta automática", () => {
     expect(detail).toContain(article);
   });
 });
+
+describe("Exportação de eventos", () => {
+  it("publica o arquivo, preserva o UID após edição e retira o download após arquivamento", async () => {
+    const { db, sql, call } = setup();
+    const { source, insert } = await import("../src/db");
+    const event = {
+      ...seed.events[0],
+      slug: "feira-teste",
+      organization: undefined,
+      title: "Feira de adoção, edição especial; " + "🐾".repeat(24),
+      description: "Confira o local.\r\nATTENDEE:mailto:teste@example.com",
+      start: "2090-01-02T02:30:00.000Z",
+      end: "2090-01-02T04:00:00.000Z",
+    };
+    await db.batch([
+      source(db, event.sourceUrl),
+      insert(db, "events", event, "teste"),
+    ]);
+    const detail = "/agenda/" + event.slug;
+    const path = detail + "/evento.ics";
+    expect(await (await call(detail)).text()).toContain('href="' + path + '"');
+    const response = await call(path);
+    expect(response.status).toBe(200);
+    expect(response.headers.get("Content-Type")).toBe(
+      "text/calendar; charset=utf-8",
+    );
+    expect(response.headers.get("Content-Disposition")).toBe(
+      'attachment; filename="feira-teste.ics"',
+    );
+    const body = await response.text();
+    expect(
+      body.split("\r\n").every((line) => Buffer.byteLength(line) <= 75),
+    ).toBe(true);
+    const fields = body.replaceAll("\r\n ", "").split("\r\n");
+    expect(fields).toContain("UID:feira-teste@hubanimaljoinville.pages.dev");
+    expect(fields).toContain("DTSTART:20900102T023000Z");
+    expect(fields).toContain("DTEND:20900102T040000Z");
+    expect(fields).toContain(
+      "SUMMARY:Feira de adoção\\, edição especial\\; " + "🐾".repeat(24),
+    );
+    expect(fields).toContain("URL:" + origin + detail);
+    expect(fields.find((line) => line.startsWith("DESCRIPTION:"))).toContain(
+      event.sourceUrl,
+    );
+    expect(fields.some((line) => line.startsWith("ATTENDEE:"))).toBe(false);
+
+    sql
+      .prepare(
+        "UPDATE events SET data=?, ends_at=?, revision=revision+1 WHERE slug=?",
+      )
+      .run(
+        JSON.stringify({ ...event, end: undefined }),
+        event.start,
+        event.slug,
+      );
+    const edited = await (await call(path)).text();
+    expect(edited).toContain("UID:feira-teste@hubanimaljoinville.pages.dev");
+    expect(edited).not.toContain("DTEND:");
+    expect(edited).toContain(
+      "SEQUENCE:" +
+        (Number(
+          fields.find((line) => line.startsWith("SEQUENCE:"))!.split(":")[1],
+        ) +
+          1),
+    );
+
+    sql
+      .prepare(
+        "UPDATE events SET status='archived', revision=revision+1 WHERE slug=?",
+      )
+      .run(event.slug);
+    expect((await call(path)).status).toBe(404);
+    expect(await (await call(detail)).text()).not.toContain("Baixar evento");
+  });
+});

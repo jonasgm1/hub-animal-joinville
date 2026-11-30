@@ -1,3 +1,4 @@
+import { calendarAvailable } from "./calendar";
 import { listed, raw } from "./db";
 import { monitorSources } from "./collect";
 import {
@@ -74,7 +75,9 @@ const choices = (items: string[]) => items.map((x) => [x, x]);
 function serviceList(services: Entry[]) {
   return `<ul class="list">${services
     .map(
-      (e) => `<li class="tag-entry row"><h3>${link(href("services", e), e.title)}</h3><p>${esc(e.description)}</p>
+      (
+        e,
+      ) => `<li class="tag-entry row"><h3>${link(href("services", e), e.title)}</h3><p>${esc(e.description)}</p>
     <div class="row-info">${tag(costs[e.cost || ""])}<span class="meta">${esc([e.category, e.audience].filter(Boolean).join(" · "))}</span></div></li>`,
     )
     .join("")}</ul>`;
@@ -90,11 +93,12 @@ function eventList(events: Entry[], compact = false) {
       if (compact)
         return `<li class="tag-entry fair">${stamp(e.start!)}<div class="fair-text line">${title} <p class="place">${esc(e.location?.split(",")[0])}</p></div></li>`;
       const endText =
-        dateLabel(e.start!) === dateLabel(e.end!)
-          ? clock.format(new Date(e.end!))
-          : dateLabel(e.end!, true);
+        e.end &&
+        (dateLabel(e.start!) === dateLabel(e.end)
+          ? clock.format(new Date(e.end))
+          : dateLabel(e.end, true));
       return `<li class="tag-entry fair">${stamp(e.start!)}<div class="fair-text">${title}
-      <p class="when"><time datetime="${esc(e.start)}">${esc(dateLabel(e.start!, true))}</time> até <time datetime="${esc(e.end)}">${esc(endText)}</time></p>
+      <p class="when"><time datetime="${esc(e.start)}">${esc(dateLabel(e.start!, true))}</time>${endText ? ` até <time datetime="${esc(e.end)}">${esc(endText)}</time>` : ""}</p>
       <p class="where">${esc([e.type, e.location].filter(Boolean).join(" · "))}</p></div></li>`;
     })
     .join("")}</ul>`;
@@ -179,7 +183,7 @@ async function agendaView(
   const events = (await listed(db, "events", archived)).filter(
     (e) =>
       (!type || e.type === type) &&
-      (!archived || Date.parse(e.end!) <= Date.now()),
+      (!archived || Date.parse(e.end ?? e.start!) <= Date.now()),
   );
   const path = archived ? "/agenda/arquivo" : "/agenda";
   const title = archived ? "Arquivo da agenda" : "Agenda de feiras e campanhas";
@@ -282,7 +286,7 @@ async function detail(
   const row = await raw(db, t, slug);
   if (!row) return null;
   const e = JSON.parse(row.data) as Entry;
-  const ended = t === "events" && Date.parse(e.end!) <= Date.now();
+  const ended = t === "events" && Date.parse(e.end ?? e.start!) <= Date.now();
   if (
     row.status !== "published" &&
     !(ended && (row as typeof row & { actor?: string }).actor === "agenda")
@@ -309,11 +313,15 @@ async function detail(
     const permalink = new URL(address, url.origin).href;
     body += `${ended ? empty("Evento encerrado.") : ""}<section><h2>Quando acontece</h2><dl>
       ${term("Início", `<time datetime="${esc(e.start)}">${esc(dateLabel(e.start!, true))}</time>`)}
-      ${term("Término", `<time datetime="${esc(e.end)}">${esc(dateLabel(e.end!, true))}</time>`)}
+      ${e.end ? term("Término", `<time datetime="${esc(e.end)}">${esc(dateLabel(e.end, true))}</time>`) : ""}
       ${term("Organização", org ? link(href("organizations", org), e.organizer || org.title) : esc(e.organizer || ""))}</dl></section>
       ${contactDetails(e, t)}<section><h2>Compartilhar evento</h2><div class="actions">
       ${link("https://wa.me/?text=" + encodeURIComponent(e.title + " " + permalink), "Enviar pelo WhatsApp")}
       ${link("mailto:?subject=" + encodeURIComponent(e.title) + "&body=" + encodeURIComponent(permalink), "Enviar por e-mail")}</div></section>`;
+    if (row.status === "published" && calendarAvailable(e)) {
+      body += `<section><h2>Calendário pessoal</h2><p>${link(address + "/evento.ics", "Baixar evento (.ics)")}</p>
+        <p>O arquivo não recebe atualizações automáticas. Confira mudanças na publicação do organizador.</p></section>`;
+    }
     page.structured = {
       "@context": "https://schema.org",
       "@type": "Event",

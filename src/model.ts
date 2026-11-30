@@ -69,6 +69,7 @@ export interface Row {
   data: string;
   status: "published" | "archived";
   revision: number;
+  updated_at: string;
 }
 export interface Env {
   DB: D1Database;
@@ -181,19 +182,18 @@ export function validateEntry(t: Table, e: Entry) {
     t === "events" &&
     (!eventTypes.includes(e.type || "") ||
       !e.start ||
-      !e.end ||
-      ![e.start, e.end].every(
+      ![e.start, ...(e.end === undefined ? [] : [e.end])].every(
         (d) =>
           /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d{3})?Z$/.test(d) &&
           Number.isFinite(Date.parse(d)),
       ) ||
-      Date.parse(e.end) <= Date.parse(e.start) ||
+      (e.end !== undefined && Date.parse(e.end) <= Date.parse(e.start)) ||
       !e.location ||
       !e.organizer ||
       !e.contact)
   )
     throw new Problem(
       422,
-      "Confira o tipo, horário de início e fim, endereço, organizador e contato público.",
+      "Confira o tipo, horário de início, eventual horário de fim, endereço, organizador e contato público.",
     );
 }

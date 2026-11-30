@@ -22,7 +22,7 @@ const columns = (t: Table, e: Entry) => {
   if (t !== "organizations") c.organization_id = e.organization || null;
   if (t === "events") {
     c.identity = fingerprint(e);
-    c.ends_at = e.end!;
+    c.ends_at = e.end ?? e.start!;
   }
   return c;
 };
