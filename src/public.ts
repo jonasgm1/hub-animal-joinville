@@ -163,16 +163,22 @@ async function home(db: D1Database): Promise<PublicView> {
       "Encontre serviços de proteção animal, contatos oficiais, feiras de adoção e organizações de Joinville, Santa Catarina.",
     body: `<div class="home">
       <section class="hero" aria-labelledby="pergunta">
+        <div class="hero-story">
+          <div class="wrap hero-title">
+            <h1 id="pergunta">Encontre ajuda para animais <span>em Joinville</span></h1>
+          </div>
+          <img class="hero-art" src="/plates/joinville-depois-da-chuva.webp" alt="" width="1152" height="768" fetchpriority="high">
+        </div>
         <div class="finder">
-          <h1 id="pergunta">Encontre ajuda para animais <span>em Joinville</span></h1>
-          <p>Consulte serviços gratuitos, contatos oficiais e feiras de adoção.</p>
-          <form class="searchtag" action="/servicos" role="search">
-            <label><span class="sr-only">Buscar serviços</span><input type="search" name="q" placeholder="Ex.: castração ou resgate" maxlength="200"></label>
-            <button>Buscar</button>
-          </form>
+          <div class="wrap finder-inner">
+            <p>Consulte serviços gratuitos, contatos oficiais e feiras de adoção.</p>
+            <form class="searchtag" action="/servicos" role="search">
+              <label><span class="sr-only">Buscar serviços</span><input type="search" name="q" placeholder="Ex.: castração ou resgate" maxlength="200"></label>
+              <button>Buscar</button>
+            </form>
+          </div>
         </div>
         ${urgent.length ? `<nav class="urgent" aria-label="Ajuda urgente"><div class="wrap urgent-inner"><strong>Ajuda urgente</strong>${urgent.join("")}</div></nav>` : ""}
-        <img class="hero-art" src="/plates/joinville-depois-da-chuva.webp" alt="" width="1152" height="768" fetchpriority="high">
       </section>
       <div class="wrap home-content">
       ${shortcuts.length ? `<section class="home-block">${sectionHeading("Serviços em destaque", link("/servicos", "Ver todos os serviços"))}<ul class="shortcuts">${shortcuts.join("")}</ul></section>` : ""}
