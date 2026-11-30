@@ -39,13 +39,11 @@ const month = new Intl.DateTimeFormat("pt-BR", {
   month: "short",
 });
 
-const castrationGuide =
-  "<p>Projeto parceiro: " +
-  link(
-    "https://castracaojoinville.pages.dev/",
-    "Castração Gratuita Joinville",
-  ) +
-  ", guia passo a passo para pedir a castração gratuita na cidade.</p>";
+const castrationGuide = `<section class="request-box" aria-labelledby="solicitar-ficha">
+  <h2 id="solicitar-ficha">Pedir a ficha de castração</h2>
+  <p>O formulário da iniciativa independente Castração Gratuita Joinville prepara a mensagem para o WhatsApp do CBEA.</p>
+  <a class="primary-link" href="https://castracaojoinville.pages.dev/">Preencher formulário de castração</a>
+</section>`;
 const href = (table: Table, e: Entry) =>
   "/" + paths[table] + "/" + encodeURIComponent(e.slug);
 const tag = (label?: string) =>
@@ -74,7 +72,9 @@ const choices = (items: string[]) => items.map((x) => [x, x]);
 function serviceList(services: Entry[]) {
   return `<ul class="list">${services
     .map(
-      (e) => `<li class="tag-entry row"><h3>${link(href("services", e), e.title)}</h3><p>${esc(e.description)}</p>
+      (
+        e,
+      ) => `<li class="tag-entry row"><h3>${link(href("services", e), e.title)}</h3><p>${esc(e.description)}</p>
     <div class="row-info">${tag(costs[e.cost || ""])}<span class="meta">${esc([e.category, e.audience].filter(Boolean).join(" · "))}</span></div></li>`,
     )
     .join("")}</ul>`;
@@ -106,34 +106,65 @@ async function home(db: D1Database): Promise<PublicView> {
     listed(db, "events"),
   ]);
   const find = (slug: string) => services.find((e) => e.slug === slug);
-  const preferred = ["castracao", "adotar-no-cbea", "cadastro-de-protetores"]
-    .map(find)
-    .filter((e): e is Entry => !!e);
-  const featured = [
-    ...new Map([...preferred, ...services].map((e) => [e.slug, e])).values(),
-  ].slice(0, 3);
+  const shortcuts = [
+    {
+      slug: "castracao",
+      title: "Castração gratuita",
+      description: "Peça a ficha pelo WhatsApp do CBEA.",
+      symbol: "＋",
+    },
+    {
+      slug: "adotar-no-cbea",
+      title: "Adotar um animal",
+      description: "Veja como conhecer cães e gatos acolhidos pelo CBEA.",
+      symbol: "♡",
+    },
+    {
+      slug: "microchipagem",
+      title: "Microchipagem",
+      description: "Saiba como agendar a identificação do seu animal.",
+      symbol: "⌖",
+    },
+  ].flatMap((item) => {
+    const service = find(item.slug);
+    if (!service) return [];
+    return [
+      `<li><a href="${href("services", service)}"><span class="shortcut-icon" aria-hidden="true">${item.symbol}</span>
+      <span><strong>${item.title}</strong><span class="shortcut-description">${item.description}</span></span>
+      <span class="shortcut-arrow" aria-hidden="true"></span></a></li>`,
+    ];
+  });
   const urgent = [
-    ["socorro-animal-de-rua", "Socorro a animal ferido"],
-    ["denunciar-maus-tratos", "Denúncia de maus-tratos"],
-  ].map(([slug, label]) => {
-    const e = find(slug);
-    return link(e ? href("services", e) : "/servicos", label);
+    ["socorro-animal-de-rua", "Animal de rua ferido"],
+    ["denunciar-maus-tratos", "Denunciar maus-tratos"],
+  ].flatMap(([slug, label]) => {
+    const entry = find(slug);
+    return entry ? [link(href("services", entry), label)] : [];
   });
   const next = events.slice(0, 2);
   return {
     title: "Proteção animal em Joinville",
     description:
       "Encontre serviços de proteção animal, contatos oficiais, feiras de adoção e organizações de Joinville, Santa Catarina.",
-    body: `<div class="home"><img class="hero-plate" src="/plates/hero.webp" alt="Pintura de um cão caramelo e um gato rajado olhando para cima" width="1536" height="1024" fetchpriority="high">
-      <section class="finder" aria-labelledby="pergunta"><h1 id="pergunta">De que ajuda seu animal precisa?</h1>
-      <form class="searchtag" action="/servicos" role="search"><img class="twine twine-search" src="/plates/twine-search.webp" alt="" width="260" height="807"><label><span class="sr-only">Buscar serviços</span><input type="search" name="q" placeholder="castração, resgate, adoção" maxlength="200"></label><button>Buscar</button></form>
-      <nav class="urgent" aria-label="Ajuda urgente">${urgent.join("")}</nav></section>
-      <section class="fairs" aria-labelledby="feiras"><h2 id="feiras">Próximas feiras</h2>
-      ${next.length ? eventList(next, true).replace('<li class="tag-entry fair">', '<li class="tag-entry fair">' + (next.length === 2 ? '<img class="twine twine-fairs" src="/plates/twine-fairs.webp" alt="" width="280" height="807">' : "")) : `<ul class="tags"><li class="tag-entry">${empty("Nenhum evento confirmado para as próximas datas.")}</li></ul>`}
-      <p class="more">${link("/agenda", "Ver agenda completa")}</p></section>
-      <section class="home-block">${sectionHeading("Encontrar por assunto")}<ul class="categories">${categories.map((c) => `<li>${link(c === "Feiras e campanhas" ? "/agenda" : "/servicos?categoria=" + encodeURIComponent(c), c)}</li>`).join("")}</ul></section>
-      <section class="home-block">${sectionHeading("Serviços em destaque", link("/servicos", "Ver todos os serviços"))}${featured.length ? serviceList(featured) : empty("Nenhum serviço verificado até o momento.")}</section>
-      <section class="community"><h2>Quem atua em Joinville</h2><p>Consulte órgãos públicos, ONGs e grupos voluntários, com seus projetos e contatos divulgados.</p><p>${link("/organizacoes", "Conhecer as organizações")} · ${link("/sobre", "Sobre o projeto")}</p>${castrationGuide}</section></div>`,
+    body: `<div class="home">
+      <section class="hero" aria-labelledby="pergunta">
+        <div class="finder">
+          <h1 id="pergunta">Encontre ajuda para animais em Joinville</h1>
+          <p>Consulte serviços gratuitos, contatos oficiais e feiras de adoção.</p>
+          <form class="searchtag" action="/servicos" role="search">
+            <label><span class="sr-only">Buscar serviços</span><input type="search" name="q" placeholder="Ex.: castração ou resgate" maxlength="200"></label>
+            <button>Buscar</button>
+          </form>
+        </div>
+        <img class="hero-photo" src="/plates/hero-limpo.webp" alt="" width="1152" height="768" fetchpriority="high">
+      </section>
+      ${urgent.length ? `<nav class="urgent" aria-label="Ajuda urgente"><strong>Ajuda urgente</strong>${urgent.join("")}</nav>` : ""}
+      ${shortcuts.length ? `<section class="home-block">${sectionHeading("Serviços em destaque", link("/servicos", "Ver todos os serviços"))}<ul class="shortcuts">${shortcuts.join("")}</ul></section>` : ""}
+      <section class="home-block" aria-labelledby="feiras">
+        <div class="section-head"><h2 id="feiras">Próximas feiras</h2>${link("/agenda", "Ver agenda completa")}</div>
+        ${next.length ? eventList(next, true) : empty("Nenhuma feira confirmada para as próximas datas.")}
+      </section>
+    </div>`,
   };
 }
 
@@ -301,9 +332,10 @@ async function detail(
     body: "",
   };
   if (t === "services") {
-    body += `${paragraph("Quem pode solicitar", e.eligibility)}${paragraph("Como solicitar", e.steps)}
+    const isCastration = e.slug === "castracao";
+    body += `${paragraph("Quem pode solicitar", e.eligibility)}${isCastration ? castrationGuide : ""}${paragraph("Como solicitar", e.steps)}
       ${contactDetails(e, t)}${paragraph("Documentos e informações", e.documents)}
-      <dl>${term("Espécies", esc(e.species?.join(", ") || ""))}${term("Responsável", org ? link(href("organizations", org), org.title) : "")}</dl>${e.category === "Castração" ? castrationGuide : ""}`;
+      <dl>${term("Espécies", esc(e.species?.join(", ") || ""))}${term("Responsável", org ? link(href("organizations", org), org.title) : "")}</dl>`;
   } else if (t === "events") {
     const address = href("events", e);
     const permalink = new URL(address, url.origin).href;
@@ -364,7 +396,7 @@ async function about(db: D1Database): Promise<PublicView> {
     body: `<article class="detail">${pageHeading("Sobre o Hub Animal Joinville", "Um diretório independente para quem busca ajuda com animais em Joinville, Santa Catarina.")}
     ${paragraph("De onde vêm as informações", "Cada serviço, organização e evento tem uma publicação de referência e a data em que foi conferido. A gratuidade, os documentos e os limites de atendimento aparecem na ficha do serviço.")}
     ${paragraph("Como a agenda é atualizada", "Uma vez por semana a equipe revisa as publicações das ONGs, protetores e órgãos públicos e atualiza a agenda. Além disso, duas vezes por dia uma rotina automática lê as notícias públicas da Prefeitura de Joinville sobre feiras de adoção, mutirões e campanhas; quando a notícia traz dia, horário e local, o evento entra na agenda com o selo de coleta automática e o link da notícia original. Eventos encerrados ficam no arquivo.")}
-    <section><h2>Última busca automática por fonte</h2><ul>${runs}</ul></section>${castrationGuide}
+    <section><h2>Última busca automática por fonte</h2><ul>${runs}</ul></section>
     <p class="actions">${link("/privacidade", "Consultar o aviso de privacidade")}</p></article>`,
   };
 }

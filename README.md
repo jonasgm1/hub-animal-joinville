@@ -54,3 +54,18 @@ Astro compila o HTML-base e a marca React; um único Worker (Pages em modo avan�
 - [Evidências e limites da validação](docs/validacao.md)
 
 Código sob a licença GPL-3.0 (ver [LICENSE](LICENSE)). Publicações referenciadas, marcas, contatos e materiais de terceiros conservam seus direitos e condições de uso.
+
+## Interface e solicitação de castração
+
+A página inicial reúne busca, atalhos para serviços, contatos de urgência e
+agenda. A direção visual usa fotografias de referência editorial, navegação
+curta e superfícies claras. As referências são
+[PawPaws Animal Shelter](https://dribbble.com/shots/26299691-PawPaws-Animal-Shelter)
+e [The Animal Foundation](https://dribbble.com/shots/26675715-Nonprofit-Website-Design-The-Animal-Foundation).
+A fotografia ilustrativa da página inicial foi gerada para o projeto.
+
+A ficha de castração explica como pedir atendimento pelo WhatsApp do CBEA.
+Quem não tem Cadastro Único pode escolher “Não” no
+[formulário parceiro](https://github.com/jonasgm1/castracao-joinville).
+Os comprovantes dependem da situação descrita na
+[carta de serviço municipal](https://www.joinville.sc.gov.br/servicos/requerer-castracao-de-animal-domestico/).

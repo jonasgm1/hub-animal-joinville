@@ -198,3 +198,14 @@ describe("Coleta automática", () => {
     expect(detail).toContain(article);
   });
 });
+
+it("mostra o caminho de castração para tutores sem Cadastro Único", async () => {
+  const { call } = setup();
+  const home = await (await call("/")).text();
+  expect(home).toContain('href="/servicos/castracao"');
+  const page = await (await call("/servicos/castracao")).text();
+  expect(page).toContain("Não é preciso ir ao CRAS nem ter Cadastro Único");
+  expect(page).toContain("marque “Não” e continue");
+  expect(page).toContain('href="https://castracaojoinville.pages.dev/"');
+  expect(page).toContain('href="https://wa.me/5547988801911"');
+});

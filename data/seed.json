@@ -3,7 +3,7 @@
     {
       "slug": "castracao",
       "title": "Castração de cães e gatos",
-      "description": "Peça autorização à Prefeitura antes de marcar a cirurgia em uma clínica credenciada.",
+      "description": "Solicite a ficha de castração gratuita pelo WhatsApp do CBEA. Depois da autorização, agende com uma clínica credenciada.",
       "category": "Castração",
       "species": [
         "Cães",
@@ -11,14 +11,14 @@
       ],
       "cost": "criterios",
       "audience": "Tutores",
-      "eligibility": "Há três formas de acesso. A Prefeitura atende tutores com CadÚnico ativo, animais adotados do Município ou de ONGs e demais tutores. O terceiro grupo tem limite de 5% das cirurgias credenciadas no ano.",
-      "steps": "Envie os comprovantes pelo WhatsApp do programa. Aguarde a autorização e então agende com uma clínica credenciada.",
-      "verifiedAt": "2026-11-20",
+      "eligibility": "Qualquer tutor pode fazer a solicitação. Não é preciso ir ao CRAS nem ter Cadastro Único para pedir atendimento. O CBEA orienta conforme o caso: Cadastro Único ativo, adoção pelo Município ou por ONG, ou demais tutores. A Prefeitura reserva 5% do total anual de castrações credenciadas para esse último grupo.",
+      "steps": "Preencha os dados do tutor e do animal no formulário parceiro. Confira a mensagem e envie pelo WhatsApp do CBEA. Se você não tem Cadastro Único, marque “Não” e continue. Aguarde a ficha de autorização do CBEA. Com ela em mãos, você agenda a cirurgia em uma clínica credenciada.",
+      "verifiedAt": "2026-11-30",
       "organization": "cbea",
       "sourceUrl": "https://www.joinville.sc.gov.br/servicos/requerer-castracao-de-animal-domestico/",
       "hours": "Envio a qualquer hora. Respostas de segunda a sexta, das 8h às 18h, exceto feriados e pontos facultativos.",
       "whatsapp": "(47) 98880-1911",
-      "documents": "CadÚnico ativo: número de inscrição e CPF. Animal adotado do Município ou ONG: comprovante de adoção. Demais tutores: atestado veterinário com até 15 dias e identificação do animal, número do microchip e carteira de vacinação e vermifugação atualizada."
+      "documents": "A documentação varia conforme o caso. Cadastro Único ativo: número de inscrição e CPF. Animal adotado pelo Município ou por ONG: comprovante de adoção. Demais tutores: atestado veterinário emitido há até 15 dias com identificação do animal, número do microchip e carteira de vacinação e vermifugação atualizada. Se o CBEA solicitar, envie documento com foto e comprovante de endereço pelo WhatsApp."
     },
     {
       "slug": "socorro-animal-de-rua",
