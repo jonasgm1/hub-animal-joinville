@@ -43,3 +43,42 @@ test("busca móvel, teclado, contato e acessibilidade das rotas principais", asy
     ).toEqual([]);
   }
 });
+
+test("mapa só pede a localização após ação do visitante e ordena no navegador", async ({
+  page,
+  context,
+}) => {
+  await context.grantPermissions(["geolocation"]);
+  await context.setGeolocation({
+    latitude: -26.2987008,
+    longitude: -48.9360702,
+  });
+  await page.goto("/mapa?tipo=servicos");
+  await expect(page.locator(".distancia:visible")).toHaveCount(0);
+  await page.getByRole("button", { name: "Usar minha localização" }).click();
+  await expect(page.getByRole("status")).toHaveText(
+    "Locais ordenados por distância em linha reta.",
+  );
+  await expect(page.locator(".distancia:visible").first()).toHaveText(
+    "0 km em linha reta",
+  );
+  await page.route(
+    "https://www.openstreetmap.org/export/embed.html?**",
+    (route) =>
+      route.fulfill({
+        contentType: "text/html",
+        body: "<title>Mapa de teste</title>",
+      }),
+  );
+  await page
+    .getByRole("link", { name: "Ver mapa de Centro de Bem-Estar Animal" })
+    .click();
+  await expect(page.locator("iframe")).toHaveAttribute(
+    "src",
+    /^https:\/\/www\.openstreetmap\.org\//,
+  );
+  const audit = await new AxeBuilder({ page })
+    .withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"])
+    .analyze();
+  expect(audit.violations.map((v) => v.id)).toEqual([]);
+});

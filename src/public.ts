@@ -1,3 +1,4 @@
+import { mapView } from "./map";
 import { listed, raw } from "./db";
 import { monitorSources } from "./collect";
 import {
@@ -74,7 +75,9 @@ const choices = (items: string[]) => items.map((x) => [x, x]);
 function serviceList(services: Entry[]) {
   return `<ul class="list">${services
     .map(
-      (e) => `<li class="tag-entry row"><h3>${link(href("services", e), e.title)}</h3><p>${esc(e.description)}</p>
+      (
+        e,
+      ) => `<li class="tag-entry row"><h3>${link(href("services", e), e.title)}</h3><p>${esc(e.description)}</p>
     <div class="row-info">${tag(costs[e.cost || ""])}<span class="meta">${esc([e.category, e.audience].filter(Boolean).join(" · "))}</span></div></li>`,
     )
     .join("")}</ul>`;
@@ -160,6 +163,7 @@ async function servicesView(
       "Busque por necessidade, público, espécie ou condição de acesso em Joinville.",
     body: `
     ${pageHeading("Diretório de serviços", "Confira os critérios e o canal de solicitação de cada atendimento em Joinville.")}
+    <p>${link("/mapa?tipo=servicos", "Ver locais de serviços no mapa")}</p>
     <form action="/servicos" role="search"><div class="searchbar"><label>Palavra-chave<input type="search" name="q" value="${esc(query.get("q") || "")}" placeholder="Serviço ou necessidade" maxlength="200"></label><button>Buscar</button></div>
     <div class="filters">${menu("Categoria", "categoria", choices(categories), query)}${menu("Espécie", "especie", choices(unique(all.flatMap((e) => e.species || []))), query)}
     ${menu("Condição de acesso", "acesso", Object.entries(costs), query)}${menu("Público", "publico", choices(unique(all.map((e) => e.audience || ""))), query)}
@@ -186,7 +190,7 @@ async function agendaView(
   return {
     title,
     body: `${pageHeading(title, archived ? "Consulte os eventos encerrados em Joinville." : "Datas divulgadas pelos organizadores. Os horários são de Joinville.")}
-    <div class="actions">${link(archived ? "/agenda" : "/agenda/arquivo", archived ? "Voltar à agenda" : "Ver eventos encerrados")}</div>
+    <div class="actions">${archived ? "" : link("/mapa?tipo=eventos", "Ver locais de eventos no mapa")}${link(archived ? "/agenda" : "/agenda/arquivo", archived ? "Voltar à agenda" : "Ver eventos encerrados")}</div>
     <form class="filters" action="${path}">${menu("Tipo de evento", "tipo", choices(eventTypes), query)}<button>Filtrar eventos</button></form>
     <section>${sectionHeading(archived ? "Eventos encerrados" : "Próximos eventos")}${events.length ? eventList(events) : empty(archived ? "Nenhum evento encerrado nesta seleção." : "Nenhum evento confirmado nesta seleção. Consulte a agenda novamente mais tarde.")}</section>`,
   };
@@ -375,6 +379,7 @@ export async function publicView(
 ): Promise<PublicView | null> {
   const path = url.pathname.replace(/\/$/, "") || "/";
   if (path === "/") return home(env.DB);
+  if (path === "/mapa") return mapView(env.DB, url.searchParams);
   if (path === "/servicos") return servicesView(env.DB, url.searchParams);
   if (path === "/agenda" || path === "/agenda/arquivo")
     return agendaView(env.DB, url.searchParams, path.endsWith("/arquivo"));

@@ -12,6 +12,16 @@ const securityHeaders = {
     "default-src 'none'; base-uri 'none'; img-src 'self' data:; font-src 'self'; style-src 'self'; form-action 'self'; frame-ancestors 'none'",
 };
 function html(v: View, url: URL, status = 200) {
+  const isMap = status === 200 && /^\/mapa\/?$/.test(url.pathname);
+  const headers = isMap
+    ? {
+        ...securityHeaders,
+        "Permissions-Policy": "camera=(), microphone=(), geolocation=(self)",
+        "Content-Security-Policy":
+          securityHeaders["Content-Security-Policy"] +
+          "; script-src 'self'; frame-src https://www.openstreetmap.org/export/embed.html",
+      }
+    : securityHeaders;
   const canonical = esc(url.origin + url.pathname),
     title = esc(v.title + " · Hub Animal Joinville"),
     desc = esc(v.description || v.title);
@@ -28,7 +38,7 @@ function html(v: View, url: URL, status = 200) {
   return new Response(body, {
     status,
     headers: {
-      ...securityHeaders,
+      ...headers,
       "Content-Type": "text/html; charset=utf-8",
       "Cache-Control": "no-store",
     },
@@ -90,7 +100,14 @@ export async function handle(req: Request, env: Env): Promise<Response> {
       );
     await ensureCatalog(env.DB);
     if (path === "/sitemap.xml") {
-      const routes = ["/", "/servicos", "/agenda", "/organizacoes", "/sobre"];
+      const routes = [
+        "/",
+        "/servicos",
+        "/agenda",
+        "/mapa",
+        "/organizacoes",
+        "/sobre",
+      ];
       for (const t of tables) {
         for (const e of await listed(env.DB, t))
           routes.push("/" + paths[t] + "/" + e.slug);

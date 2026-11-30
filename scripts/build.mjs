@@ -6,7 +6,12 @@ if (
   !shell.includes('<div id="aj-content"></div>')
 )
   throw Error("Marcadores Astro ausentes");
-const assets = {};
+const assets = {
+  "/map-nearby.js": {
+    body: await readFile("src/map-nearby.js", "utf8"),
+    type: "application/javascript",
+  },
+};
 for (const file of await readdir(".cache/shell", { recursive: true })) {
   if (!/\.(css|svg)$/.test(file)) continue;
   assets["/" + file] = {
