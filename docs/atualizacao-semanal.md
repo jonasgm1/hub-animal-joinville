@@ -67,3 +67,21 @@ de proximidade não grava nem envia coordenadas do visitante.
 
 - [Política do Nominatim](https://operations.osmfoundation.org/policies/nominatim/)
 - [Política de tiles OSM](https://operations.osmfoundation.org/policies/tiles/)
+
+## Previsão para eventos externos
+
+Use `outdoor: true` somente quando o organizador confirmar que a atividade
+ocorre ao ar livre e o endereço corresponder a um local público revisado do
+mapa. Ausência dessa confirmação mantém a ficha sem previsão. Os registros
+existentes não foram marcados com base em inferência.
+
+O portal gratuito, independente e sem publicidade usa o endpoint
+[Open-Meteo](https://open-meteo.com/en/pricing) de acesso não comercial. O limite
+informado é de 600 consultas por minuto, 5 mil por hora, 10 mil por dia e 300
+mil por mês, sem garantia de disponibilidade. Uso comercial exigiria reavaliar
+a integração. O Worker de coleta atualiza até quatro locais por execução,
+com no máximo uma requisição por local, prazo de 3,5 segundos e repetição no
+próximo cron se a API falhar. A consulta recebe somente o ponto público.
+As fichas leem do D1, escondem previsões após 18 horas e usam até sete dias
+de horizonte. A probabilidade refere-se à hora indicada pelo modelo.
+Nenhuma informação meteorológica altera ou cancela o evento.
