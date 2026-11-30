@@ -44,6 +44,7 @@ export interface Entry {
   audience?: string;
   eligibility?: string;
   address?: string;
+  district?: string;
   hours?: string;
   phone?: string;
   whatsapp?: string;
@@ -161,6 +162,16 @@ export function validateEntry(t: Table, e: Entry) {
       422,
       "Confira nome, descrição, identificador, fonte HTTPS e data da verificação.",
     );
+  if (
+    e.district !== undefined &&
+    (typeof e.district !== "string" ||
+      e.district.length > 80 ||
+      !e.district.trim() ||
+      !norm(t === "events" ? e.location || "" : e.address || "").includes(
+        " " + norm(e.district) + " joinville sc",
+      ))
+  )
+    throw new Problem(422, "Confira o bairro informado na fonte do endereço.");
   if ([e.website, e.social].some((s) => s && !safeUrl(s)))
     throw new Problem(422, "Use um endereço HTTPS válido.");
   if (e.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e.email))
