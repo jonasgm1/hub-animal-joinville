@@ -413,7 +413,7 @@ async function about(db: D1Database): Promise<PublicView> {
     title: "Sobre o projeto",
     body: `<article class="detail">${pageHeading("Sobre o Hub Animal Joinville", "Um diretório independente para quem busca ajuda com animais em Joinville, Santa Catarina.")}
     ${paragraph("De onde vêm as informações", "Cada serviço, organização e evento tem uma publicação de referência e a data em que foi conferido. A gratuidade, os documentos e os limites de atendimento aparecem na ficha do serviço.")}
-    ${paragraph("Como a agenda é atualizada", "Uma vez por semana a equipe revisa as publicações das ONGs, protetores e órgãos públicos e atualiza a agenda. Além disso, duas vezes por dia uma rotina automática lê as notícias públicas da Prefeitura de Joinville sobre feiras de adoção, mutirões e campanhas; quando a notícia traz dia, horário e local, o evento entra na agenda com o selo de coleta automática e o link da notícia original. Eventos encerrados ficam no arquivo.")}
+    ${paragraph("Como a agenda é atualizada", "Uma vez por semana a equipe revisa as publicações das ONGs, protetores e órgãos públicos e atualiza a agenda. Além disso, diariamente às 06h17, no horário de Joinville, uma rotina automática lê as notícias públicas da Prefeitura de Joinville sobre feiras de adoção, mutirões e campanhas; quando a notícia traz dia, horário e local, o evento entra na agenda com o selo de coleta automática e o link da notícia original. Eventos encerrados ficam no arquivo.")}
     <section><h2>Última busca automática por fonte</h2><ul>${runs}</ul></section>
     <p class="actions">${link("/privacidade", "Consultar o aviso de privacidade")}</p></article>`,
   };

@@ -51,7 +51,7 @@ Execução real em produção em 23/11/2026 às 22h05 UTC: as quatro fontes term
 
 ## Calendários e fontes complementares de feiras
 
-O cron também verifica o [calendário 2026 do Shopping Mueller](https://muellerjoinville.com.br/atracao/shopping-mueller-divulga-calendario-de-feirinhas-de-adocao-animal-para-2026/).
+O cron diário, às 06h17 no horário de Joinville, também verifica o [calendário 2026 do Shopping Mueller](https://muellerjoinville.com.br/atracao/shopping-mueller-divulga-calendario-de-feirinhas-de-adocao-animal-para-2026/).
 A rotina consulta o robots.txt do próprio shopping e registra mudanças da
 programação como observações pendentes em D1. A curadoria confere alterações
 na fonte e com a organização antes de editar o seed. O calendário indica
