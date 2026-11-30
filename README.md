@@ -54,3 +54,11 @@ Astro compila o HTML-base e a marca React; um único Worker (Pages em modo avan�
 - [Evidências e limites da validação](docs/validacao.md)
 
 Código sob a licença GPL-3.0 (ver [LICENSE](LICENSE)). Publicações referenciadas, marcas, contatos e materiais de terceiros conservam seus direitos e condições de uso.
+
+## Calendário pessoal
+
+Na ficha de um evento publicado e ainda ativo, **Baixar evento (.ics)** gera um
+arquivo iCalendar com os horários em UTC equivalentes aos horários divulgados em
+Joinville. Importe o arquivo no seu aplicativo de calendário. Se precisar conferir
+mudanças ou cancelamentos, consulte a agenda e o link do organizador incluído no
+arquivo. O download é pontual e segue o [RFC 5545](https://www.rfc-editor.org/rfc/rfc5545).

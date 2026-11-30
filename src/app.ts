@@ -1,6 +1,7 @@
 import { type Env, Problem, tables, paths } from "./model";
 import { esc, heading, type View } from "./html";
-import { listed, syncCatalog } from "./db";
+import { listed, raw, syncCatalog } from "./db";
+import { calendarAvailable, eventCalendar } from "./calendar";
 import { publicView } from "./public";
 import { maintenance } from "./maintenance";
 import compiled from "aj:assets";
@@ -89,6 +90,33 @@ export async function handle(req: Request, env: Env): Promise<Response> {
         "O diretório aguarda a conexão com o banco de dados.",
       );
     await ensureCatalog(env.DB);
+    const calendar = /^\/agenda\/([a-z0-9]+(?:-[a-z0-9]+)*)\/evento\.ics$/.exec(
+      path,
+    );
+    if (calendar) {
+      const [, slug] = calendar;
+      const row = await raw(env.DB, "events", slug);
+      if (!row || row.status !== "published")
+        throw new Problem(404, "Calendário indisponível.");
+      const event = JSON.parse(row.data);
+      if (!calendarAvailable(event))
+        throw new Problem(404, "Calendário indisponível.");
+      const origin = env.PUBLIC_ORIGIN
+        ? new URL(env.PUBLIC_ORIGIN).origin
+        : url.origin;
+      const permalink = new URL("/agenda/" + slug, origin);
+      return new Response(
+        eventCalendar(event, permalink, row.updated_at, row.revision),
+        {
+          headers: {
+            ...securityHeaders,
+            "Content-Type": "text/calendar; charset=utf-8",
+            "Content-Disposition": 'attachment; filename="' + slug + '.ics"',
+            "Cache-Control": "no-store",
+          },
+        },
+      );
+    }
     if (path === "/sitemap.xml") {
       const routes = ["/", "/servicos", "/agenda", "/organizacoes", "/sobre"];
       for (const t of tables) {
