@@ -209,3 +209,54 @@ it("mostra o caminho de castração para tutores sem Cadastro Único", async () 
   expect(page).toContain('href="https://castracaojoinville.pages.dev/"');
   expect(page).toContain('href="https://wa.me/5547988801911"');
 });
+
+it("orienta a confirmação na agenda e na ficha e disponibiliza fontes complementares", async () => {
+  const { call } = setup();
+  const home = await (await call("/")).text();
+  const agenda = await (await call("/agenda")).text();
+  for (const html of [home, agenda]) {
+    expect(html).toContain(
+      "confirme data, horário e local na página do evento",
+    );
+  }
+  expect(agenda).toContain("Onde procurar mais feiras");
+  expect(agenda).toContain("https://abrigoanimal.org.br/");
+});
+
+it("registra alterações do calendário do shopping como pendentes, sem criar eventos", async () => {
+  const { db, sql, call } = setup();
+  await call("/");
+  const baseline = sql.prepare("SELECT count(*) AS n FROM events").get()?.n;
+  const source = monitorSources.find((item) => item.kind === "calendar")!;
+  function network(date: string): typeof fetch {
+    return async (input) => {
+      const url = String(input);
+      if (url === new URL("/robots.txt", source.url).href)
+        return new Response("User-agent: *\nAllow: /\n", {
+          headers: { "Content-Type": "text/plain" },
+        });
+      if (url === source.url)
+        return new Response(
+          `<article>Confira a programação 2026<p>Patinhas Carentes<br>${date}</p><p>Horário: a partir das 10h</p><p>Valor: gratuito</p></article>`,
+          { headers: { "Content-Type": "text/html" } },
+        );
+      return new Response(null, { status: 503 });
+    };
+  }
+  await maintenance(db, network("12/12"));
+  await maintenance(db, network("12/12"));
+  await maintenance(db, network("13/12"));
+  const observations = sql
+    .prepare(
+      "SELECT status, context FROM source_observations WHERE source_id=?",
+    )
+    .all(source.url);
+  expect(observations).toHaveLength(2);
+  expect(observations.every((row) => row.status === "pending")).toBe(true);
+  expect(
+    observations.some((row) => String(row.context).includes("13/12")),
+  ).toBe(true);
+  expect(sql.prepare("SELECT count(*) AS n FROM events").get()?.n).toBe(
+    baseline,
+  );
+});

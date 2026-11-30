@@ -34,5 +34,14 @@
     "termsUrl": "https://www.joinville.sc.gov.br/termo-de-uso-e-politica-de-privacidade/",
     "reviewedAt": "2026-11-23",
     "scope": "Identificação de anúncios em títulos e links públicos. Publicação automática só com dia, horário e endereço explícitos, com link para a notícia."
+  },
+  {
+    "id": "mueller-calendario-2026",
+    "kind": "calendar",
+    "title": "Shopping Mueller · calendário de feiras de adoção 2026",
+    "url": "https://muellerjoinville.com.br/atracao/shopping-mueller-divulga-calendario-de-feirinhas-de-adocao-animal-para-2026/",
+    "termsUrl": "https://muellerjoinville.com.br/termos-de-uso/",
+    "reviewedAt": "2026-11-30",
+    "scope": "Leitura do calendário público para detectar mudanças para curadoria, sem republicação automática."
   }
 ]

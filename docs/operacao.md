@@ -5,7 +5,7 @@
 | Peça | Recurso Cloudflare | Configuração |
 | --- | --- | --- |
 | Site | Pages `hubanimaljoinville` → https://hubanimaljoinville.pages.dev | `wrangler.jsonc` (Pages, modo avançado `dist/_worker.js`) |
-| Coleta agendada | Worker `hubanimaljoinville-coleta`, sem rota pública, cron `17 9,21 * * *` (06h17 e 18h17 em Joinville) | `wrangler.cron.jsonc` |
+| Coleta agendada | Worker `hubanimaljoinville-coleta`, sem rota pública, cron `17 9 * * *` (06h17 em Joinville) | `wrangler.cron.jsonc` |
 | Banco | D1 `hubanimaljoinville` | binding `DB` nos dois arquivos |
 
 Pages não executa Cron Triggers. Por isso o mesmo bundle é publicado também como Worker, que só usa o handler `scheduled`: sincroniza o catálogo, arquiva eventos vencidos, consulta as fontes e publica eventos coletados. Não há secrets: o site não tem login, formulários nem chaves externas.

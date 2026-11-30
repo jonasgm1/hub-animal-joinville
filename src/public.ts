@@ -83,6 +83,19 @@ const stamp = (iso: string) => {
   const d = new Date(iso);
   return `<time class="stamp" datetime="${esc(iso)}">${esc(day.format(d) + " " + month.format(d).replace(".", ""))}</time>`;
 };
+const eventReminder =
+  "Antes de sair, confirme data, horário e local na página do evento ou diretamente com a ONG ou organização responsável.";
+
+function fairSources() {
+  return `<details class="fair-sources"><summary>Onde procurar mais feiras</summary>
+    <ul>
+      <li>${link("https://muellerjoinville.com.br/atracao/shopping-mueller-divulga-calendario-de-feirinhas-de-adocao-animal-para-2026/", "Shopping Mueller")} · calendário com Patinhas Carentes e Turma do Gatil.</li>
+      <li>${link("https://www.gartenshopping.com.br/fique-por-dentro/", "Garten Shopping")} · publicações do shopping, incluindo feiras com grupos locais.</li>
+      <li>${link("https://abrigoanimal.org.br/", "Abrigo Animal")} e ${link("https://frada.com.br/", "FRADA")} · canais oficiais das organizações.</li>
+      <li>${link("https://adotar.com.br/feiras-adocao/joinville-sc", "Adotar.com.br")} · lista complementar. Confirme no anúncio original.</li>
+    </ul></details>`;
+}
+
 function eventList(events: Entry[], compact = false) {
   return `<ul class="${compact ? "tags" : "list"}">${events
     .map((e) => {
@@ -162,6 +175,7 @@ async function home(db: D1Database): Promise<PublicView> {
       ${shortcuts.length ? `<section class="home-block">${sectionHeading("Serviços em destaque", link("/servicos", "Ver todos os serviços"))}<ul class="shortcuts">${shortcuts.join("")}</ul></section>` : ""}
       <section class="home-block" aria-labelledby="feiras">
         <div class="section-head"><h2 id="feiras">Próximas feiras</h2>${link("/agenda", "Ver agenda completa")}</div>
+        <p class="event-reminder">${esc(eventReminder)}</p>
         ${next.length ? eventList(next, true) : empty("Nenhuma feira confirmada para as próximas datas.")}
       </section>
     </div>`,
@@ -219,7 +233,7 @@ async function agendaView(
     body: `${pageHeading(title, archived ? "Consulte os eventos encerrados em Joinville." : "Datas divulgadas pelos organizadores. Os horários são de Joinville.")}
     <div class="actions">${link(archived ? "/agenda" : "/agenda/arquivo", archived ? "Voltar à agenda" : "Ver eventos encerrados")}</div>
     <form class="filters" action="${path}">${menu("Tipo de evento", "tipo", choices(eventTypes), query)}<button>Filtrar eventos</button></form>
-    <section>${sectionHeading(archived ? "Eventos encerrados" : "Próximos eventos")}${events.length ? eventList(events) : empty(archived ? "Nenhum evento encerrado nesta seleção." : "Nenhum evento confirmado nesta seleção. Consulte a agenda novamente mais tarde.")}</section>`,
+    <section>${sectionHeading(archived ? "Eventos encerrados" : "Próximos eventos")}${archived ? "" : `<p class="event-reminder">${esc(eventReminder)}</p>`}${events.length ? eventList(events) : empty(archived ? "Nenhum evento encerrado nesta seleção." : "Nenhum evento confirmado nesta seleção. Consulte a agenda novamente mais tarde.")}</section>${archived ? "" : fairSources()}`,
   };
 }
 
@@ -339,7 +353,11 @@ async function detail(
   } else if (t === "events") {
     const address = href("events", e);
     const permalink = new URL(address, url.origin).href;
-    body += `${ended ? empty("Evento encerrado.") : ""}<section><h2>Quando acontece</h2><dl>
+    const confirmation = ended
+      ? empty("Evento encerrado.")
+      : `<p class="event-reminder">${esc(eventReminder)}
+      ${safeUrl(e.sourceUrl) ? link(e.sourceUrl, "Abrir a publicação do evento") : ""}</p>`;
+    body += `${confirmation}<section><h2>Quando acontece</h2><dl>
       ${term("Início", `<time datetime="${esc(e.start)}">${esc(dateLabel(e.start!, true))}</time>`)}
       ${term("Término", `<time datetime="${esc(e.end)}">${esc(dateLabel(e.end!, true))}</time>`)}
       ${term("Organização", org ? link(href("organizations", org), e.organizer || org.title) : esc(e.organizer || ""))}</dl></section>
@@ -366,7 +384,7 @@ async function detail(
     const orgEvents = events.filter((s) => s.organization === e.slug);
     body += `${contactDetails(e, t)}${paragraph("Projetos e campanhas", e.projects)}${paragraph("Voluntariado", e.volunteering)}
       ${orgServices.length ? "<section><h2>Serviços da organização</h2>" + serviceList(orgServices) + "</section>" : ""}
-      ${orgEvents.length ? "<section><h2>Próximos eventos</h2>" + eventList(orgEvents) + "</section>" : ""}`;
+      ${orgEvents.length ? `<section><h2>Próximos eventos</h2><p class="event-reminder">${esc(eventReminder)}</p>` + eventList(orgEvents) + "</section>" : ""}`;
   }
   page.body = body + evidence(e) + "</article>";
   return page;
@@ -395,7 +413,7 @@ async function about(db: D1Database): Promise<PublicView> {
     title: "Sobre o projeto",
     body: `<article class="detail">${pageHeading("Sobre o Hub Animal Joinville", "Um diretório independente para quem busca ajuda com animais em Joinville, Santa Catarina.")}
     ${paragraph("De onde vêm as informações", "Cada serviço, organização e evento tem uma publicação de referência e a data em que foi conferido. A gratuidade, os documentos e os limites de atendimento aparecem na ficha do serviço.")}
-    ${paragraph("Como a agenda é atualizada", "Uma vez por semana a equipe revisa as publicações das ONGs, protetores e órgãos públicos e atualiza a agenda. Além disso, duas vezes por dia uma rotina automática lê as notícias públicas da Prefeitura de Joinville sobre feiras de adoção, mutirões e campanhas; quando a notícia traz dia, horário e local, o evento entra na agenda com o selo de coleta automática e o link da notícia original. Eventos encerrados ficam no arquivo.")}
+    ${paragraph("Como a agenda é atualizada", "Uma vez por semana a equipe revisa as publicações das ONGs, protetores e órgãos públicos e atualiza a agenda. Além disso, diariamente às 06h17, no horário de Joinville, uma rotina automática lê as notícias públicas da Prefeitura de Joinville sobre feiras de adoção, mutirões e campanhas; quando a notícia traz dia, horário e local, o evento entra na agenda com o selo de coleta automática e o link da notícia original. Eventos encerrados ficam no arquivo.")}
     <section><h2>Última busca automática por fonte</h2><ul>${runs}</ul></section>
     <p class="actions">${link("/privacidade", "Consultar o aviso de privacidade")}</p></article>`,
   };

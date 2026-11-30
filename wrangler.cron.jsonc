@@ -14,6 +14,6 @@
       "migrations_dir": "migrations"
     }
   ],
-  "triggers": { "crons": ["17 9,21 * * *"] },
+  "triggers": { "crons": ["17 9 * * *"] },
   "observability": { "enabled": true }
 }

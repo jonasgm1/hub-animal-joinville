@@ -48,3 +48,25 @@ Não há revisão humana antes da publicação automática: o site não tem pain
 A listagem de busca (≈400 KB) é lida com expressões regulares limitadas ao `<main>`, porque montar o DOM custava ≈50 ms de CPU, acima do limite do plano gratuito de Workers. As notícias, menores, continuam lidas como DOM.
 
 Execução real em produção em 23/11/2026 às 22h05 UTC: as quatro fontes terminaram com status `ok`, 15 observações foram registradas (14 notícias antigas como `stale` e a referência da carta) e nenhum evento, pois não havia feira futura anunciada no portal.
+
+## Calendários e fontes complementares de feiras
+
+O cron diário, às 06h17 no horário de Joinville, também verifica o [calendário 2026 do Shopping Mueller](https://muellerjoinville.com.br/atracao/shopping-mueller-divulga-calendario-de-feirinhas-de-adocao-animal-para-2026/).
+A rotina consulta o robots.txt do próprio shopping e registra mudanças da
+programação como observações pendentes em D1. A curadoria confere alterações
+na fonte e com a organização antes de editar o seed. O calendário indica
+horário de início e não autoriza inferir término. A virada de ano requer
+cadastrar a nova publicação quando o shopping divulgá-la.
+
+O [Garten Shopping](https://www.gartenshopping.com.br/fique-por-dentro/),
+o [Abrigo Animal](https://abrigoanimal.org.br/) e a [FRADA](https://frada.com.br/)
+são fontes de conferência. O [Adotar.com.br](https://adotar.com.br/feiras-adocao/joinville-sc)
+é um índice para descoberta. Feiras antigas e recorrências anunciadas
+anteriormente não confirmam uma nova edição.
+
+Para automatizar novas organizações, a opção preferida é um feed ICS ou RSS
+publicado pelo responsável, com edição datada, local, URL do anúncio e
+identificador estável. O cron pode guardar os itens como candidatos à
+curadoria e reutilizar a deduplicação. Enquanto o feed e suas permissões
+não estiverem confirmados, mantenha apenas a referência. O site orienta
+confirmar a programação com o responsável antes de sair.

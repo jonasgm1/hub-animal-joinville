@@ -11,7 +11,7 @@ O site é somente leitura: sem formulários, cadastro, painel ou cookies própri
 ## Como a agenda se atualiza
 
 - **Toda semana, pela equipe**: as publicações das ONGs, protetores e redes sociais são revisadas e lançadas em [`data/seed.json`](data/seed.json). A implantação sincroniza o arquivo com o banco (insere, edita e arquiva o que foi removido). Passo a passo: [docs/atualizacao-semanal.md](docs/atualizacao-semanal.md).
-- **Duas vezes por dia, sozinha** (06h17 e 18h17 em Joinville): o Worker `hubanimaljoinville-coleta` arquiva eventos encerrados e lê três buscas públicas de notícias da Prefeitura e a carta de castração, respeitando robots.txt. Quando uma notícia recente informa dia, horário e endereço, o evento é publicado com o selo "Coletado automaticamente" e o link da notícia. Notícias sem esses dados ficam só registradas no banco. Uma falha da fonte não altera o que já está publicado. Detalhes em [docs/coleta.md](docs/coleta.md).
+- **Diariamente às 06h17 (horário de Joinville)**: o Worker `hubanimaljoinville-coleta` arquiva eventos encerrados e lê três buscas públicas de notícias da Prefeitura e a carta de castração, respeitando robots.txt. Quando uma notícia recente informa dia, horário e endereço, o evento é publicado com o selo "Coletado automaticamente" e o link da notícia. Notícias sem esses dados ficam só registradas no banco. Uma falha da fonte não altera o que já está publicado. Detalhes em [docs/coleta.md](docs/coleta.md).
 
 A página `/sobre` mostra a última execução de cada fonte.
 
