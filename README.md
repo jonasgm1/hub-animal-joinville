@@ -69,3 +69,8 @@ Quem não tem Cadastro Único pode escolher “Não” no
 [formulário parceiro](https://github.com/jonasgm1/castracao-joinville).
 Os comprovantes dependem da situação descrita na
 [carta de serviço municipal](https://www.joinville.sc.gov.br/servicos/requerer-castracao-de-animal-domestico/).
+
+A direção visual da página inicial também usa como referência
+[The Action Lab, de Jessie Katz](https://dribbble.com/shots/26307207-Case-Study-Non-Profit-Website-Redesign).
+A ilustração original de abertura foi gerada para o Hub e representa uma cena
+imaginada em Joinville. As datas em destaque vêm dos registros da agenda.

@@ -81,7 +81,7 @@ function serviceList(services: Entry[]) {
 }
 const stamp = (iso: string) => {
   const d = new Date(iso);
-  return `<time class="stamp" datetime="${esc(iso)}">${esc(day.format(d) + " " + month.format(d).replace(".", ""))}</time>`;
+  return `<time class="stamp" datetime="${esc(iso)}" aria-label="${esc(dateLabel(iso))}"><span class="stamp-day">${esc(day.format(d))}</span> <span class="stamp-month">${esc(month.format(d).replace(".", ""))}</span></time>`;
 };
 const eventReminder =
   "Antes de sair, confirme data, horário e local na página do evento ou diretamente com a ONG ou organização responsável.";
@@ -154,7 +154,9 @@ async function home(db: D1Database): Promise<PublicView> {
     const entry = find(slug);
     return entry ? [link(href("services", entry), label)] : [];
   });
-  const next = events.slice(0, 2);
+  const next = events
+    .filter((event) => event.type === "Feira de adoção")
+    .slice(0, 2);
   return {
     title: "Proteção animal em Joinville",
     description:
@@ -162,18 +164,18 @@ async function home(db: D1Database): Promise<PublicView> {
     body: `<div class="home">
       <section class="hero" aria-labelledby="pergunta">
         <div class="finder">
-          <h1 id="pergunta">Encontre ajuda para animais em Joinville</h1>
+          <h1 id="pergunta">Encontre ajuda para animais <span>em Joinville</span></h1>
           <p>Consulte serviços gratuitos, contatos oficiais e feiras de adoção.</p>
           <form class="searchtag" action="/servicos" role="search">
             <label><span class="sr-only">Buscar serviços</span><input type="search" name="q" placeholder="Ex.: castração ou resgate" maxlength="200"></label>
             <button>Buscar</button>
           </form>
+          ${urgent.length ? `<nav class="urgent" aria-label="Ajuda urgente"><strong>Ajuda urgente</strong>${urgent.join("")}</nav>` : ""}
         </div>
-        <img class="hero-photo" src="/plates/hero-limpo.webp" alt="" width="1152" height="768" fetchpriority="high">
+        <img class="hero-art" src="/plates/joinville-depois-da-chuva.webp" alt="" width="1152" height="768" fetchpriority="high">
       </section>
-      ${urgent.length ? `<nav class="urgent" aria-label="Ajuda urgente"><strong>Ajuda urgente</strong>${urgent.join("")}</nav>` : ""}
       ${shortcuts.length ? `<section class="home-block">${sectionHeading("Serviços em destaque", link("/servicos", "Ver todos os serviços"))}<ul class="shortcuts">${shortcuts.join("")}</ul></section>` : ""}
-      <section class="home-block" aria-labelledby="feiras">
+      <section class="home-block fair-board" aria-labelledby="feiras">
         <div class="section-head"><h2 id="feiras">Próximas feiras</h2>${link("/agenda", "Ver agenda completa")}</div>
         <p class="event-reminder">${esc(eventReminder)}</p>
         ${next.length ? eventList(next, true) : empty("Nenhuma feira confirmada para as próximas datas.")}

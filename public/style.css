@@ -1,16 +1,24 @@
+@font-face {
+  font-family: "Source Serif 4";
+  src: url("/fonts/source-serif-4-latin-700-normal.woff2") format("woff2");
+  font-weight: 700;
+  font-display: swap;
+}
+
 :root {
   color-scheme: light;
-  --canvas: #f8f9f4;
+  --display: "Source Serif 4", Georgia, serif;
+  --canvas: #fff8ec;
   --surface: #fff;
-  --ink: #18281f;
-  --muted: #4b5d52;
-  --green: #22563d;
-  --green-dark: #173e2b;
-  --sage: #e8efe2;
-  --line: #d9e2d8;
+  --ink: #142e33;
+  --muted: #40565a;
+  --green: #12515a;
+  --green-dark: #093e44;
+  --sage: #e9f1ed;
+  --line: #ded9cd;
   --input-line: #829487;
-  --warm: #f8eee4;
-  --warm-ink: #673b28;
+  --warm: #f9e5d3;
+  --warm-ink: #713b2b;
   font:
     400 100%/1.55 system-ui,
     -apple-system,
@@ -216,23 +224,30 @@ main.wrap {
   grid-template-columns: 1.1fr 1fr;
   gap: clamp(1rem, 3vw, 3rem);
   align-items: center;
-  background: var(--sage);
-  padding: clamp(1.15rem, 3.5vw, 2.75rem);
-  border-radius: clamp(1.1rem, 2.5vw, 1.8rem);
+  padding-block: 0.5rem 1.8rem;
+  border-bottom: 1px solid var(--line);
 }
 .finder h1 {
   max-width: 13ch;
+  font-family: var(--display);
+  font-size: clamp(2.45rem, 5.25vw, 5rem);
+  line-height: 0.99;
+  letter-spacing: -0.055em;
+  text-wrap: balance;
+}
+.finder h1 span {
+  color: var(--green);
 }
 .finder > p {
   margin: 0.85rem 0 1.35rem;
   color: var(--muted);
   max-width: 36ch;
 }
-.hero-photo {
+.hero-art {
   width: 100%;
   aspect-ratio: 3 / 2;
   object-fit: cover;
-  border-radius: 1.05rem;
+  border-radius: 2rem 2rem 2rem 0.45rem;
 }
 .searchtag {
   display: flex;
@@ -248,8 +263,8 @@ main.wrap {
   align-items: center;
   flex-wrap: wrap;
   gap: 0.15rem 1.35rem;
-  margin-top: 0.8rem;
-  padding: 0.3rem 0.95rem;
+  margin-top: 1rem;
+  padding: 0.15rem 0.75rem;
   background: var(--warm);
   border-radius: 0.8rem;
   color: var(--warm-ink);
@@ -261,7 +276,30 @@ main.wrap {
   color: inherit;
 }
 .home-block {
-  margin-top: clamp(1.7rem, 4vw, 2.75rem);
+  margin-top: clamp(1.8rem, 4vw, 3.25rem);
+}
+.home-block h2,
+.page-head h1 {
+  font-family: var(--display);
+}
+.fair-board {
+  padding: clamp(1rem, 3.4vw, 2rem);
+  border-radius: 1.25rem;
+  background: var(--green-dark);
+  color: white;
+}
+.fair-board .section-head a {
+  color: #fff2c9;
+}
+.fair-board .event-reminder {
+  background: #164d53;
+  border-color: #f4b487;
+  color: #fff8ec;
+}
+.fair-board .tag-entry,
+.fair-board .empty {
+  color: var(--ink);
+  border-color: transparent;
 }
 .section-head {
   display: flex;
@@ -345,15 +383,28 @@ main.wrap {
   align-items: flex-start;
 }
 .stamp {
-  display: inline-block;
-  min-width: 3.1rem;
-  padding: 0.4rem 0.45rem;
-  border-radius: 0.5rem;
-  background: var(--sage);
-  color: var(--green);
+  display: grid;
+  place-items: center;
+  align-content: center;
+  flex: 0 0 auto;
+  width: clamp(3.6rem, 5vw, 4.5rem);
+  min-height: 4.6rem;
+  padding: 0.45rem;
+  border-radius: 0.55rem;
+  background: var(--warm);
+  color: var(--warm-ink);
   text-align: center;
-  font-size: 0.88rem;
-  font-weight: 700;
+  line-height: 1.05;
+}
+.stamp-day {
+  font: 700 clamp(1.85rem, 3.5vw, 2.4rem)/0.95 var(--display);
+  font-variant-numeric: tabular-nums;
+}
+.stamp-month {
+  margin-top: 0.2rem;
+  font-size: 0.82rem;
+  text-transform: uppercase;
+  font-weight: 750;
 }
 .row-info,
 .actions {
@@ -480,8 +531,8 @@ form ~ section {
   .hero {
     grid-template-columns: 1fr;
   }
-  .hero-photo {
-    max-height: 14rem;
+  .hero-art {
+    max-height: 23rem;
   }
   .shortcuts,
   .tags {
@@ -498,9 +549,8 @@ form ~ section {
   .masthead .nav {
     width: 100%;
   }
-  .hero-photo {
-    max-height: 11rem;
-    object-position: center 20%;
+  .hero-art {
+    max-height: none;
   }
   .urgent strong {
     width: 100%;
