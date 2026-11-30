@@ -198,3 +198,28 @@ describe("Coleta automática", () => {
     expect(detail).toContain(article);
   });
 });
+
+describe("Bairro informado", () => {
+  it("filtra serviços e agenda por GET mantendo resultados sem bairro na busca geral", async () => {
+    const { call } = setup();
+    const all = await (await call("/servicos")).text();
+    expect(all).toContain('href="/servicos/castracao"');
+    const services = await (await call("/servicos?bairro=Vila+Nova")).text();
+    expect(services).toContain('name="bairro"');
+    expect(services).toContain('href="/servicos/microchipagem"');
+    expect(services).not.toContain('href="/servicos/castracao"');
+    const noMatch = await (
+      await call("/servicos?bairro=Bairro+inexistente")
+    ).text();
+    expect(noMatch).toContain("0 serviços encontrados");
+    const archive = await (await call("/agenda/arquivo?bairro=Centro")).text();
+    expect(archive).toContain('name="bairro"');
+    expect(archive).toContain('href="/agenda/feira-turma-do-gatil-2026-11-21"');
+    const unmatched = await (
+      await call("/agenda/arquivo?bairro=Boa+Vista")
+    ).text();
+    expect(unmatched).not.toContain(
+      'href="/agenda/feira-turma-do-gatil-2026-11-21"',
+    );
+  });
+});

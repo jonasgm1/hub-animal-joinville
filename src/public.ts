@@ -74,7 +74,9 @@ const choices = (items: string[]) => items.map((x) => [x, x]);
 function serviceList(services: Entry[]) {
   return `<ul class="list">${services
     .map(
-      (e) => `<li class="tag-entry row"><h3>${link(href("services", e), e.title)}</h3><p>${esc(e.description)}</p>
+      (
+        e,
+      ) => `<li class="tag-entry row"><h3>${link(href("services", e), e.title)}</h3><p>${esc(e.description)}</p>
     <div class="row-info">${tag(costs[e.cost || ""])}<span class="meta">${esc([e.category, e.audience].filter(Boolean).join(" · "))}</span></div></li>`,
     )
     .join("")}</ul>`;
@@ -142,7 +144,10 @@ async function servicesView(
   query: URLSearchParams,
 ): Promise<PublicView> {
   const all = await listed(db, "services");
-  const entries = all.filter((e) => matchService(e, query));
+  const district = query.get("bairro");
+  const entries = all.filter(
+    (e) => matchService(e, query) && (!district || e.district === district),
+  );
   const relatedCategory = query.get("categoria");
   const relatedSlug =
     relatedCategory === "Vacinação"
@@ -151,7 +156,7 @@ async function servicesView(
         ? "socorro-animal-de-rua"
         : "";
   const related =
-    !entries.length && relatedSlug
+    !entries.length && relatedSlug && !district
       ? all.find((e) => e.slug === relatedSlug)
       : undefined;
   return {
@@ -163,11 +168,20 @@ async function servicesView(
     <form action="/servicos" role="search"><div class="searchbar"><label>Palavra-chave<input type="search" name="q" value="${esc(query.get("q") || "")}" placeholder="Serviço ou necessidade" maxlength="200"></label><button>Buscar</button></div>
     <div class="filters">${menu("Categoria", "categoria", choices(categories), query)}${menu("Espécie", "especie", choices(unique(all.flatMap((e) => e.species || []))), query)}
     ${menu("Condição de acesso", "acesso", Object.entries(costs), query)}${menu("Público", "publico", choices(unique(all.map((e) => e.audience || ""))), query)}
-    <button>Aplicar filtros</button>${link("/servicos", "Limpar filtros")}</div></form>
+    ${districtFilter(all, query)}<button>Aplicar filtros</button>${link("/servicos", "Limpar filtros")}</div></form>
     <section>${sectionHeading(entries.length === 1 ? "1 serviço encontrado" : entries.length + " serviços encontrados")}
     ${entries.length ? serviceList(entries) : empty("Nenhum serviço corresponde a esta seleção. Tente outra palavra ou remova um filtro.")}
     ${related ? "<h3>Programa relacionado</h3><p>Consulte os limites de atendimento deste programa.</p>" + serviceList([related]) : ""}</section>`,
   };
+}
+
+function districtFilter(entries: Entry[], query: URLSearchParams) {
+  const districts = unique(entries.map((entry) => entry.district || "")).sort(
+    (left, right) => left.localeCompare(right, "pt-BR"),
+  );
+  return districts.length
+    ? menu("Bairro informado", "bairro", choices(districts), query)
+    : "";
 }
 
 async function agendaView(
@@ -176,9 +190,12 @@ async function agendaView(
   archived: boolean,
 ): Promise<PublicView> {
   const type = query.get("tipo");
-  const events = (await listed(db, "events", archived)).filter(
+  const district = query.get("bairro");
+  const all = await listed(db, "events", archived);
+  const events = all.filter(
     (e) =>
       (!type || e.type === type) &&
+      (!district || e.district === district) &&
       (!archived || Date.parse(e.end!) <= Date.now()),
   );
   const path = archived ? "/agenda/arquivo" : "/agenda";
@@ -187,7 +204,7 @@ async function agendaView(
     title,
     body: `${pageHeading(title, archived ? "Consulte os eventos encerrados em Joinville." : "Datas divulgadas pelos organizadores. Os horários são de Joinville.")}
     <div class="actions">${link(archived ? "/agenda" : "/agenda/arquivo", archived ? "Voltar à agenda" : "Ver eventos encerrados")}</div>
-    <form class="filters" action="${path}">${menu("Tipo de evento", "tipo", choices(eventTypes), query)}<button>Filtrar eventos</button></form>
+    <form class="filters" action="${path}">${menu("Tipo de evento", "tipo", choices(eventTypes), query)}${districtFilter(all, query)}<button>Filtrar eventos</button></form>
     <section>${sectionHeading(archived ? "Eventos encerrados" : "Próximos eventos")}${events.length ? eventList(events) : empty(archived ? "Nenhum evento encerrado nesta seleção." : "Nenhum evento confirmado nesta seleção. Consulte a agenda novamente mais tarde.")}</section>`,
   };
 }

@@ -48,3 +48,16 @@ Serviços e organizações seguem o mesmo princípio; use as entradas existentes
 ## Redes sociais
 
 A coleta automática não lê Instagram, Facebook nem WhatsApp. Se a equipe usar alguma ferramenta para levantar publicações dessas redes, ela roda fora deste projeto, sob as regras de cada plataforma, e o resultado entra aqui só depois de conferido por uma pessoa.
+
+## Bairro informado no endereço
+
+Quando a publicação do responsável indicar um bairro no endereço público,
+copie esse nome para o campo opcional `district` no registro. A lista de
+serviços e a agenda oferecem esse filtro somente onde há dados catalogados.
+Deixe o campo ausente em atendimentos distribuídos por toda a cidade ou quando
+o bairro estiver incerto. O filtro não atribui bairro por proximidade.
+
+A [camada municipal Bairros](https://geo.joinville.sc.gov.br/server/rest/services/Hosted/BAIRROS/FeatureServer/3)
+é publicada em EPSG:31982 e identifica a Prefeitura como titular. A associação
+espacial fica pendente de coordenadas revisadas e de condições verificáveis
+para manter uma cópia redistribuível dos polígonos no projeto.
