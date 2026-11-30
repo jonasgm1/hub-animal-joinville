@@ -63,6 +63,7 @@ export interface Entry {
   organizer?: string;
   contact?: string;
   automatic?: boolean;
+  outdoor?: boolean;
 }
 export interface Row {
   slug: string;

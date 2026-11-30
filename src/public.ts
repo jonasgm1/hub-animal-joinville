@@ -1,3 +1,4 @@
+import { eventWeather } from "./weather";
 import { mapView } from "./map";
 import { listed, raw } from "./db";
 import { monitorSources } from "./collect";
@@ -318,6 +319,32 @@ async function detail(
       ${contactDetails(e, t)}<section><h2>Compartilhar evento</h2><div class="actions">
       ${link("https://wa.me/?text=" + encodeURIComponent(e.title + " " + permalink), "Enviar pelo WhatsApp")}
       ${link("mailto:?subject=" + encodeURIComponent(e.title) + "&body=" + encodeURIComponent(permalink), "Enviar por e-mail")}</div></section>`;
+    const forecast = !ended ? await eventWeather(db, e) : undefined;
+    if (forecast !== undefined) {
+      const guidance =
+        "A previsão pode mudar. Confirme a realização com o organizador.";
+      if (!forecast) {
+        body += paragraph(
+          "Previsão para o local",
+          "Previsão horária indisponível. " + guidance,
+        );
+      } else {
+        const at = (value: number) =>
+          dateLabel(new Date(value * 1000).toISOString(), true);
+        const weather = [
+          forecast.temperature === null
+            ? ""
+            : `Temperatura às ${at(forecast.startHour)}: ${forecast.temperature.toLocaleString("pt-BR")} °C.`,
+          forecast.precipitation === null
+            ? ""
+            : `Chance de precipitação na hora que termina às ${at(forecast.startHour + 3600)}: ${forecast.precipitation}%.`,
+        ]
+          .filter(Boolean)
+          .join(" ");
+        body += `<section><h2>Previsão para o local</h2><p>${esc(weather)}</p><p>${esc(guidance)}</p>
+          <p>${link(forecast.source, "Fonte: Open-Meteo")} · Consultada em ${esc(at(forecast.fetchedAt))} no horário de Joinville.</p></section>`;
+      }
+    }
     page.structured = {
       "@context": "https://schema.org",
       "@type": "Event",

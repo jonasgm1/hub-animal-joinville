@@ -1,3 +1,4 @@
+import { refreshEventWeather } from "./weather";
 import { monitorSources, observe } from "./collect";
 import { insert, source } from "./db";
 import { now } from "./model";
@@ -111,6 +112,11 @@ export async function maintenance(
           .bind(now(), message, id)
           .run();
       }
+    }
+    try {
+      await refreshEventWeather(db, fetcher);
+    } catch {
+      console.warn("Não foi possível atualizar previsões da agenda.");
     }
   } finally {
     await db
