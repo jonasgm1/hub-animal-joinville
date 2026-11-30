@@ -18,7 +18,12 @@ test("busca móvel, teclado, contato e acessibilidade das rotas principais", asy
     .getByRole("link", { name: /Castração de cães e gatos/i })
     .first()
     .click();
-  await expect(page.locator("main")).toContainText("CadÚnico");
+  await expect(page.locator("main")).toContainText(
+    "Não é preciso ir ao CRAS nem ter Cadastro Único",
+  );
+  await expect(
+    page.getByRole("link", { name: "Preencher formulário de castração" }),
+  ).toHaveAttribute("href", "https://castracaojoinville.pages.dev/");
   await expect(page.locator('main a[href*="wa.me"]').first()).toBeVisible();
   for (const path of [
     "/",
