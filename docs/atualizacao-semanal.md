@@ -48,3 +48,27 @@ Serviços e organizações seguem o mesmo princípio; use as entradas existentes
 ## Redes sociais
 
 A coleta automática não lê Instagram, Facebook nem WhatsApp. Se a equipe usar alguma ferramenta para levantar publicações dessas redes, ela roda fora deste projeto, sob as regras de cada plataforma, e o resultado entra aqui só depois de conferido por uma pessoa.
+
+## Conferir CEP de um local público
+
+Depois de confirmar na publicação do organizador que o endereço corresponde a
+um local aberto ao público, consulte o CEP na rotina editorial:
+
+```sh
+npm run revisar:cep -- events <slug> <CEP> --local-publico-confirmado
+```
+
+Use `services` para um serviço. A saída compara o endereço existente com a
+resposta do provedor e informa fonte, data e divergências. A consulta envia
+somente o CEP. Endereços de tutores, residências e locais ambíguos ficam fora
+dessa rotina. Compare o resultado com a fonte oficial antes de editar o seed.
+Um CEP genérico pode omitir rua e bairro. Nenhum resultado confirma número,
+localização exata ou pertencimento ao bairro oficial do SIMGeo.
+
+O [ViaCEP](https://viacep.com.br/) é gratuito e restringe uso massivo. O
+[BrasilAPI CEP v1](https://brasilapi.com.br/docs#tag/CEP) é uma alternativa
+pública experimental, sem garantia de disponibilidade. A rotina consulta
+um local por execução, faz no máximo uma chamada a cada provedor com limite
+de quatro segundos e usa cache local por CEP durante 30 dias. Use no máximo
+uma execução por vez, sem lotes ou agendamento. O catálogo permanece disponível
+quando os provedores falham. A consulta nunca escreve no seed nem no D1.
