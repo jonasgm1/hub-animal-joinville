@@ -137,7 +137,7 @@ async function lastCheck(db: D1Database) {
     .prepare("SELECT max(finished_at) AS at FROM scrape_runs WHERE status='ok'")
     .first<{ at: string | null }>();
   return row?.at
-    ? `<p class="last-check">Agenda conferida automaticamente em <time datetime="${esc(row.at)}">${esc(dateLabel(row.at, true))}</time>.</p>`
+    ? `<p class="last-check">Última busca automática nas fontes oficiais: <time datetime="${esc(row.at)}">${esc(dateLabel(row.at, true))}</time>. A data em que cada evento foi conferido com a publicação original aparece na página dele.</p>`
     : "";
 }
 
@@ -186,7 +186,7 @@ async function home(db: D1Database): Promise<PublicView> {
   const rescue = find("socorro-animal-de-rua");
   if (rescue?.phone)
     urgent.push(
-      `<span class="urgent-call">Ligar: ${phoneMarkup(rescue.phone)}</span>`,
+      `<span class="urgent-call">Socorro a animais de rua: ${phoneMarkup(rescue.phone)}</span>`,
     );
   const next = events
     .filter((event) => event.type === "Feira de adoção")
@@ -498,6 +498,7 @@ export async function publicView(
       <li>Eventos já divulgados publicamente pelo organizador, em post, página ou notícia com link.</li>
       <li>Apenas contatos que o próprio organizador já tornou públicos.</li>
     </ul>
+    <p>Envios sem uma publicação pública que confirme data, horário e local não entram na agenda. O contato público informado aparece no site; não use número ou e-mail pessoal que o organizador não tenha divulgado.</p>
     <p class="actions">${link(submitForm, "Abrir o formulário de envio")}</p>
     <p>O formulário fica no Google, fora deste site. Veja o ${link("/privacidade", "aviso de privacidade")}.</p></article>`,
     };

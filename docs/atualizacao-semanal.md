@@ -9,6 +9,7 @@ O site é somente leitura: não há formulário, cadastro nem painel. Tudo o que
 
 1. Levante os eventos da semana nas fontes que a equipe acompanha e nas respostas do formulário "Hub Animal Joinville · Divulgue sua feira" (Google Forms, aba Respostas). Para cada envio:
    - abra o link da publicação original e confira tipo, data, horário, local e organizador. Sem publicação pública que confirme tudo, recuse;
+   - se quem enviou respondeu que não participa do evento, aceite só se o link for do próprio organizador ou de um órgão público;
    - confira se é em Joinville/SC e se o evento não já está na agenda (mesma data, organizador e local);
    - use o contato público do organizador só se ele aparecer na publicação. O e-mail de quem enviou nunca vai para o site;
    - depois de publicar ou recusar, apague a resposta no Google Forms.

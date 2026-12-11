@@ -271,9 +271,9 @@ it("mostra horário das feiras, telefone de socorro, última verificação e fil
     .run();
   const home = await (await call("/")).text();
   expect(home).toContain('href="tel:+554734250827"');
-  expect(home).toContain("Agenda conferida automaticamente em");
+  expect(home).toContain("Última busca automática nas fontes oficiais");
   expect(await (await call("/agenda")).text()).toContain(
-    "Agenda conferida automaticamente em",
+    "Última busca automática nas fontes oficiais",
   );
   const vacina = await (
     await call("/servicos?categoria=Vacina%C3%A7%C3%A3o")
@@ -289,6 +289,7 @@ it("leva organizadores ao formulário externo de divulgação", async () => {
   const page = await (await call("/divulgar")).text();
   expect(page).toContain("https://docs.google.com/forms/d/e/");
   expect(page).toContain("Nada é publicado automaticamente");
+  expect(page).toContain("não entram na agenda");
   expect(await (await call("/privacidade")).text()).toContain(
     "Formulário Google",
   );
