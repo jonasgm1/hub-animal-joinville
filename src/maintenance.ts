@@ -1,6 +1,6 @@
-import { monitorSources, observe } from "./collect";
+import { collector, monitorSources, observe } from "./collect";
 import { insert, source } from "./db";
-import { now } from "./model";
+import { type Entry, fingerprint, now, sameOccurrence } from "./model";
 export async function digest(text: string) {
   return Array.from(
     new Uint8Array(
@@ -9,6 +9,11 @@ export async function digest(text: string) {
     (x) => x.toString(16).padStart(2, "0"),
   ).join("");
 }
+const automatic = "coleta-automatica";
+
+// Runs at 07h and 19h in Joinville (wrangler.cron.jsonc): archives ended events, reads every
+// source once, publishes announced events that are not on the agenda yet, updates the ones
+// whose source changed and archives automatic events a complete calendar no longer lists.
 export async function maintenance(
   db: D1Database,
   fetcher: typeof fetch = fetch,
@@ -33,6 +38,30 @@ export async function maintenance(
     .run();
   if (!lock.meta.changes) return;
   try {
+    // Pages that will never announce anything new: old news and fairs that already happened.
+    const settled = new Set(
+      (
+        await db
+          .prepare(
+            "SELECT DISTINCT url FROM source_observations WHERE status IN('stale','past')",
+          )
+          .all<{ url: string }>()
+      ).results.map((r) => r.url),
+    );
+    const run = collector(fetcher, { settled: (url) => settled.has(url) });
+    // Upcoming agenda, kept current while this run adds events, to avoid duplicates across sources.
+    const agenda = (
+      await db
+        .prepare(
+          "SELECT slug,data,actor FROM events WHERE status='published' AND ends_at>?",
+        )
+        .bind(at)
+        .all<{ slug: string; data: string; actor: string }>()
+    ).results.map((r) => ({
+      slug: r.slug,
+      actor: r.actor,
+      entry: JSON.parse(r.data) as Entry,
+    }));
     for (const s of monitorSources) {
       const id = crypto.randomUUID();
       await db.batch([
@@ -44,9 +73,18 @@ export async function maintenance(
           .bind(id, s.url, now()),
       ]);
       try {
-        const candidates = await observe(s, fetcher);
-        const stmts = [];
+        const candidates = await observe(s, run);
+        const stmts: D1PreparedStatement[] = [];
+        let published = 0,
+          updated = 0,
+          archived = 0,
+          noticed = 0;
+        const listed = new Set<string>();
+        let complete = false;
         for (const c of candidates) {
+          complete ||= Boolean(c.complete);
+          const upcoming = (c.drafts ?? []).filter((d) => d.end! > now());
+          for (const d of upcoming) listed.add(d.slug);
           const hash = await digest(c.context);
           const prior = await db
             .prepare(
@@ -55,20 +93,60 @@ export async function maintenance(
             .bind(s.url, c.url)
             .first<{ digest: string }>();
           if (prior?.digest === hash) continue;
-          const draft = c.draft && c.draft.end! > now() ? c.draft : undefined;
-          // Published without review, flagged as automatic; the page links the original news.
-          if (draft)
+          let outcome: "published" | "duplicate" | undefined;
+          for (const raw of upcoming) {
+            const draft = { ...raw, verifiedAt: now().slice(0, 10) };
+            const own = agenda.find((a) => a.slug === draft.slug);
+            if (own) {
+              // Same announcement read again with new details: refresh only what the collector wrote.
+              if (
+                own.actor === automatic &&
+                JSON.stringify({ ...own.entry, verifiedAt: "" }) !==
+                  JSON.stringify({ ...draft, verifiedAt: "" })
+              ) {
+                stmts.push(
+                  source(db, draft.sourceUrl),
+                  db
+                    .prepare(
+                      "UPDATE OR IGNORE events SET data=?,source_id=?,organization_id=?,identity=?,ends_at=?,revision=revision+1,updated_at=? WHERE slug=? AND actor=?",
+                    )
+                    .bind(
+                      JSON.stringify(draft),
+                      draft.sourceUrl,
+                      draft.organization || null,
+                      fingerprint(draft),
+                      draft.end!,
+                      now(),
+                      draft.slug,
+                      automatic,
+                    ),
+                );
+                own.entry = draft;
+                updated++;
+              }
+              outcome ??= own.actor === automatic ? "published" : "duplicate";
+              continue;
+            }
+            if (agenda.some((a) => sameOccurrence(a.entry, draft))) {
+              outcome ??= "duplicate";
+              continue;
+            }
+            // Published without review, flagged as automatic; the page links the original.
             stmts.push(
               source(db, draft.sourceUrl),
-              insert(
-                db,
-                "events",
-                { ...draft, verifiedAt: now().slice(0, 10) },
-                "coleta-automatica",
-              ),
+              insert(db, "events", draft, automatic),
             );
-          const stale =
+            agenda.push({ slug: draft.slug, actor: automatic, entry: draft });
+            published++;
+            outcome = "published";
+          }
+          const old =
             c.published && Date.parse(c.published) < Date.now() - 21 * 86400000;
+          const past =
+            !upcoming.length &&
+            (c.drafts ?? []).length > 0 &&
+            s.kind !== "calendar";
+          noticed++;
           stmts.push(
             db
               .prepare(
@@ -85,20 +163,47 @@ export async function maintenance(
                   ? prior
                     ? "pending"
                     : "baseline"
-                  : draft
-                    ? "published"
-                    : stale
-                      ? "stale"
-                      : "pending",
+                  : (outcome ??
+                      (old && !upcoming.length
+                        ? "stale"
+                        : past
+                          ? "past"
+                          : "pending")),
               ),
           );
         }
+        // A complete calendar is authoritative: an automatic edition it dropped was cancelled.
+        if (complete) {
+          for (const a of agenda) {
+            if (
+              a.actor !== automatic ||
+              a.entry.sourceUrl !== s.url ||
+              listed.has(a.slug)
+            )
+              continue;
+            stmts.push(
+              db
+                .prepare(
+                  "UPDATE events SET status='archived',actor='coleta-removido',revision=revision+1,updated_at=? WHERE slug=? AND actor=? AND status='published'",
+                )
+                .bind(now(), a.slug, automatic),
+            );
+            a.actor = "coleta-removido";
+            archived++;
+          }
+        }
+        const notes = [
+          noticed ? noticed + " observações novas" : "sem mudanças",
+          published && published + " evento(s) publicados",
+          updated && updated + " atualizados",
+          archived && archived + " cancelados",
+        ].filter(Boolean);
         stmts.push(
           db
             .prepare(
               "UPDATE scrape_runs SET status='ok',finished_at=?,summary=? WHERE id=?",
             )
-            .bind(now(), stmts.length + " observações novas", id),
+            .bind(now(), notes.join(", "), id),
         );
         await db.batch(stmts);
       } catch (e) {

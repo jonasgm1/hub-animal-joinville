@@ -6,7 +6,8 @@
     "url": "https://www.joinville.sc.gov.br/?post_type=noticia&s=feira+de+ado%C3%A7%C3%A3o",
     "termsUrl": "https://www.joinville.sc.gov.br/termo-de-uso-e-politica-de-privacidade/",
     "reviewedAt": "2026-11-20",
-    "scope": "Identificação de anúncios em títulos e links públicos. Publicação automática só com dia, horário e endereço explícitos, com link para a notícia."
+    "scope": "Identificação de anúncios em títulos e links públicos. Publicação automática só com dia, horário e endereço explícitos, com link para a notícia.",
+    "label": "notícia da Prefeitura de Joinville"
   },
   {
     "id": "pmj-castracao",
@@ -15,7 +16,8 @@
     "url": "https://www.joinville.sc.gov.br/servicos/requerer-castracao-de-animal-domestico/",
     "termsUrl": "https://www.joinville.sc.gov.br/termo-de-uso-e-politica-de-privacidade/",
     "reviewedAt": "2026-11-20",
-    "scope": "Identificação de alteração em carta pública. Conferência editorial de contatos, disponibilidade e critérios."
+    "scope": "Identificação de alteração em carta pública. Conferência editorial de contatos, disponibilidade e critérios.",
+    "label": "carta de serviço da Prefeitura de Joinville"
   },
   {
     "id": "pmj-noticias-cbea",
@@ -24,7 +26,8 @@
     "url": "https://www.joinville.sc.gov.br/?post_type=noticia&s=ado%C3%A7%C3%A3o+cbea",
     "termsUrl": "https://www.joinville.sc.gov.br/termo-de-uso-e-politica-de-privacidade/",
     "reviewedAt": "2026-11-23",
-    "scope": "Identificação de anúncios em títulos e links públicos. Publicação automática só com dia, horário e endereço explícitos, com link para a notícia."
+    "scope": "Identificação de anúncios em títulos e links públicos. Publicação automática só com dia, horário e endereço explícitos, com link para a notícia.",
+    "label": "notícia da Prefeitura de Joinville"
   },
   {
     "id": "pmj-noticias-castracao",
@@ -33,7 +36,8 @@
     "url": "https://www.joinville.sc.gov.br/?post_type=noticia&s=castra%C3%A7%C3%A3o",
     "termsUrl": "https://www.joinville.sc.gov.br/termo-de-uso-e-politica-de-privacidade/",
     "reviewedAt": "2026-11-23",
-    "scope": "Identificação de anúncios em títulos e links públicos. Publicação automática só com dia, horário e endereço explícitos, com link para a notícia."
+    "scope": "Identificação de anúncios em títulos e links públicos. Publicação automática só com dia, horário e endereço explícitos, com link para a notícia.",
+    "label": "notícia da Prefeitura de Joinville"
   },
   {
     "id": "mueller-calendario-2026",
@@ -41,7 +45,20 @@
     "title": "Shopping Mueller · calendário de feiras de adoção 2026",
     "url": "https://muellerjoinville.com.br/atracao/shopping-mueller-divulga-calendario-de-feirinhas-de-adocao-animal-para-2026/",
     "termsUrl": "https://muellerjoinville.com.br/termos-de-uso/",
-    "reviewedAt": "2026-11-30",
-    "scope": "Leitura do calendário público para detectar mudanças para curadoria, sem republicação automática."
+    "reviewedAt": "2026-12-11",
+    "scope": "Leitura do calendário público. Cada data futura vira evento automático com início às 10h e término estimado; datas retiradas do calendário arquivam o evento automático.",
+    "label": "calendário do Shopping Mueller",
+    "venue": "Shopping Mueller, Rua Visconde de Taunay, 235, Centro, Joinville/SC",
+    "contact": "contato@muellerjoinville.com.br"
+  },
+  {
+    "id": "adotar-joinville",
+    "kind": "listing",
+    "title": "Adotar.com.br · feiras de adoção em Joinville",
+    "label": "Adotar.com.br",
+    "url": "https://adotar.com.br/feiras-adocao/joinville-sc",
+    "termsUrl": "https://adotar.com.br/",
+    "reviewedAt": "2026-12-11",
+    "scope": "Lista pública de feiras por cidade, com fichas em microformato h-event. Publicação automática só de feiras em Joinville/SC com data, horário e local; o evento cita a ficha e a publicação original."
   }
 ]

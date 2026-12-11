@@ -19,7 +19,7 @@ An independent public-utility directory of animal-protection services, organizat
 
 ## Positioning
 
-Joinville only, every record traceable to a public source with a verification date. The agenda updates itself twice a day from Prefeitura news and weekly by the team from NGO and social-media posts. Not run by the Prefeitura or any single NGO.
+Joinville only, every record traceable to a public source with a verification date. The agenda updates itself every day at 07h and 19h from Prefeitura news, the Shopping Mueller fair calendar and Adotar.com.br, and weekly by the team from NGO and social-media posts. Not run by the Prefeitura or any single NGO.
 
 ## Operating Context
 

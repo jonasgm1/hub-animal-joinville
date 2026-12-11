@@ -5,7 +5,7 @@
 | Peça | Recurso Cloudflare | Configuração |
 | --- | --- | --- |
 | Site | Pages `hubanimaljoinville` → https://hubanimaljoinville.pages.dev | `wrangler.jsonc` (Pages, modo avançado `dist/_worker.js`) |
-| Coleta agendada | Worker `hubanimaljoinville-coleta`, sem rota pública, cron `17 9 * * *` (06h17 em Joinville) | `wrangler.cron.jsonc` |
+| Coleta agendada | Worker `hubanimaljoinville-coleta`, sem rota pública, cron `0 10,22 * * *` (07h e 19h em Joinville) | `wrangler.cron.jsonc` |
 | Banco | D1 `hubanimaljoinville` | binding `DB` nos dois arquivos |
 
 Pages não executa Cron Triggers. Por isso o mesmo bundle é publicado também como Worker, que só usa o handler `scheduled`: sincroniza o catálogo, arquiva eventos vencidos, consulta as fontes e publica eventos coletados. Não há secrets: o site não tem login, formulários nem chaves externas.
@@ -19,7 +19,7 @@ npm run deploy
 
 O script compila, roda os testes (inclusive a validação de `data/seed.json`), aplica migrations no D1 remoto, publica o Pages na branch `main` (produção) e o Worker de coleta.
 
-No GitHub, o job `deploy` faz o mesmo a cada push na `main` quando o secret `CLOUDFLARE_API_TOKEN` e a variável `CLOUDFLARE_ACCOUNT_ID` existem no repositório. O token é gratuito (painel Cloudflare → *My Profile* → *API Tokens*) e precisa das permissões Cloudflare Pages:Edit, Workers Scripts:Edit e D1:Edit. Com isso, a atualização semanal vira só editar `data/seed.json` pelo GitHub e salvar.
+O repositório não usa GitHub Actions (ver `CLAUDE.md`): a implantação é sempre feita localmente com `npm run deploy`, autenticado por `npx wrangler login` ou pelas variáveis `CLOUDFLARE_API_TOKEN` e `CLOUDFLARE_ACCOUNT_ID` (permissões Cloudflare Pages:Edit, Workers Scripts:Edit e D1:Edit). Depois da implantação, o agendamento roda sozinho na Cloudflare, sem depender do GitHub.
 
 ## Rotina semanal
 
@@ -29,7 +29,7 @@ Ver [atualizacao-semanal.md](atualizacao-semanal.md). Depois de publicar, confir
 npx wrangler d1 execute DB --remote --command "UPDATE events SET status='archived',actor='editor',revision=revision+1 WHERE slug='SLUG-DO-EVENTO'"
 ```
 
-Se o mesmo evento aparecer duas vezes (um lançado pela equipe e outro coletado, com títulos diferentes), arquive o coletado da mesma forma. Um registro arquivado assim não volta: a coleta não recria eventos com o mesmo título, início e local.
+A coleta não publica um evento que já está na agenda no mesmo dia, com início até 3 horas de diferença e o mesmo local, organizador ou nome (a observação fica com status `duplicate`). Se ainda assim o mesmo evento aparecer duas vezes, arquive o coletado da mesma forma. Um registro arquivado assim não volta: a coleta não recria eventos com o mesmo identificador. Para assumir um evento coletado, lance-o em `data/seed.json` com o mesmo `slug`: a versão da equipe substitui a automática.
 
 ## Acompanhar a coleta
 

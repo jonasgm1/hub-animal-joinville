@@ -50,7 +50,8 @@ for (let i = 0; i < catalogText.length; i++)
 const catalogVersion =
   "catalog-" + (hash >>> 0).toString(16) + "-" + catalogText.length;
 // Mirrors data/seed.json into D1 once per catalog version: new entries are inserted,
-// edited ones updated, removed ones archived. Records from the collector are left alone.
+// edited ones updated, removed ones archived. Records from the collector are left alone,
+// unless the catalog lists the same slug: then the curated version replaces the automatic one.
 export async function syncCatalog(db: D1Database) {
   if (
     await db
@@ -75,7 +76,7 @@ export async function syncCatalog(db: D1Database) {
               Object.keys(c)
                 .map((k) => k + "=?")
                 .join(",") +
-              ",status='published',actor=?,updated_at=?,revision=revision+1 WHERE slug=? AND actor IN('curadoria','curadoria-inicial','curadoria-removido','agenda') AND (data<>? OR actor='curadoria-removido')",
+              ",status='published',actor=?,updated_at=?,revision=revision+1 WHERE slug=? AND actor IN('curadoria','curadoria-inicial','curadoria-removido','agenda','coleta-automatica') AND (data<>? OR actor='curadoria-removido')",
           )
           .bind(...Object.values(c), curator, at, e.slug, c.data),
         insert(db, t, e, curator),

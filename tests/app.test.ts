@@ -223,12 +223,17 @@ it("orienta a confirmação na agenda e na ficha e disponibiliza fontes compleme
   expect(agenda).toContain("https://abrigoanimal.org.br/");
 });
 
-it("registra alterações do calendário do shopping como pendentes, sem criar eventos", async () => {
-  const { db, sql, call } = setup();
-  await call("/");
-  const baseline = sql.prepare("SELECT count(*) AS n FROM events").get()?.n;
+describe("Calendário do shopping e deduplicação", () => {
   const source = monitorSources.find((item) => item.kind === "calendar")!;
-  function network(date: string): typeof fetch {
+  const ddmm = (d: Date) =>
+    String(d.getUTCDate()).padStart(2, "0") +
+    "/" +
+    String(d.getUTCMonth() + 1).padStart(2, "0");
+  const ahead = (days: number) => new Date(Date.now() + days * 86400000);
+  function network(
+    dates: Date[],
+    year = ahead(0).getUTCFullYear(),
+  ): typeof fetch {
     return async (input) => {
       const url = String(input);
       if (url === new URL("/robots.txt", source.url).href)
@@ -237,28 +242,107 @@ it("registra alterações do calendário do shopping como pendentes, sem criar e
         });
       if (url === source.url)
         return new Response(
-          `<article>Confira a programação 2026<p>Patinhas Carentes<br>${date}</p><p>Horário: a partir das 10h</p><p>Valor: gratuito</p></article>`,
+          `<article>Confira a programação ${year}<p>Grupo Teste Calendário – 2º sábado<br>${dates.map(ddmm).join("<br>")}</p><p>Onde: Piso térreo</p><p>Horário: a partir das 10h</p><p>Valor: gratuito</p></article>`,
           { headers: { "Content-Type": "text/html" } },
         );
       return new Response(null, { status: 503 });
     };
   }
-  await maintenance(db, network("12/12"));
-  await maintenance(db, network("12/12"));
-  await maintenance(db, network("13/12"));
-  const observations = sql
-    .prepare(
-      "SELECT status, context FROM source_observations WHERE source_id=?",
-    )
-    .all(source.url);
-  expect(observations).toHaveLength(2);
-  expect(observations.every((row) => row.status === "pending")).toBe(true);
-  expect(
-    observations.some((row) => String(row.context).includes("13/12")),
-  ).toBe(true);
-  expect(sql.prepare("SELECT count(*) AS n FROM events").get()?.n).toBe(
-    baseline,
-  );
+  const automaticEvents = async (db: D1Database) =>
+    (await listed(db, "events")).filter((e) => e.automatic);
+
+  it("publica as datas futuras, não duplica e arquiva a data retirada do calendário", async () => {
+    const { db, sql, call } = setup();
+    await call("/");
+    // Dates in the same year as today, at least two days ahead.
+    const dates = [ahead(2), ahead(3)].filter(
+      (d) => d.getUTCFullYear() === ahead(0).getUTCFullYear(),
+    );
+    if (dates.length < 2) return; // last days of December: covered on other days of the year
+    await maintenance(db, network(dates));
+    await maintenance(db, network(dates));
+    let found = await automaticEvents(db);
+    expect(found.map((e) => e.organizer)).toEqual([
+      "Grupo Teste Calendário",
+      "Grupo Teste Calendário",
+    ]);
+    expect(found[0]).toMatchObject({
+      endEstimated: true,
+      collectedFrom: "calendário do Shopping Mueller",
+      location: source.venue,
+    });
+    const agenda = await (await call("/agenda")).text();
+    expect(agenda).toContain("término não informado");
+    const detail = await (await call("/agenda/" + found[0].slug)).text();
+    expect(detail).toContain(
+      "Coletado automaticamente de calendário do Shopping Mueller",
+    );
+    expect(detail).toContain("Não informado pela fonte");
+    await maintenance(db, network([dates[0]]));
+    found = await automaticEvents(db);
+    expect(found).toHaveLength(1);
+    expect(
+      sql
+        .prepare(
+          "SELECT count(*) AS n FROM events WHERE actor='coleta-removido'",
+        )
+        .get()?.n,
+    ).toBe(1);
+  });
+
+  it("não publica de novo uma feira que a curadoria já cadastrou", async () => {
+    const { db, sql, call } = setup();
+    await call("/");
+    const curated = (await listed(db, "events"))[0];
+    if (!curated) return;
+    const day = new Date(Date.parse(curated.start!) - 3 * 3600000);
+    const before = sql.prepare("SELECT count(*) AS n FROM events").get()?.n;
+    // Same day, same venue (the shopping), another group name: the same occurrence.
+    await maintenance(db, network([day], day.getUTCFullYear()));
+    expect(sql.prepare("SELECT count(*) AS n FROM events").get()?.n).toBe(
+      before,
+    );
+    expect(
+      sql
+        .prepare(
+          "SELECT status FROM source_observations WHERE source_id=? ORDER BY observed_at DESC LIMIT 1",
+        )
+        .get(source.url)?.status,
+    ).toBe("duplicate");
+  });
+});
+
+it("atualiza o horário de um evento automático quando a notícia muda", async () => {
+  const { db, call } = setup();
+  await call("/");
+  const day = new Date(Date.now() + 10 * 86400000);
+  const ddmm = day.getUTCDate() + "/" + (day.getUTCMonth() + 1);
+  const article =
+    "https://www.joinville.sc.gov.br/noticias/cbea-promove-feira-de-adocao-com-horario/";
+  const fixture = (name: string) =>
+    readFileSync(new URL("./fixtures/" + name, import.meta.url), "utf8");
+  const page = (s: string, type = "text/html") =>
+    new Response(s, { headers: { "content-type": type + "; charset=utf-8" } });
+  const network = (hours: string) =>
+    (async (url: string) => {
+      if (url.endsWith("/robots.txt"))
+        return page(fixture("pmj-robots.txt"), "text/plain");
+      if (url.includes("/servicos/")) return page(fixture("pmj-carta.html"));
+      if (url === article)
+        return page(
+          `<head><meta property="article:published_time" content="${new Date().toISOString()}"></head><main><h1>CBEA promove feira de adoção com horário</h1><article><p>O Centro de Bem-Estar Animal (CBEA) promove feira de adoção na próxima sexta-feira (${ddmm}). O evento ocorre ${hours}, na Praça de Teste (rua do Príncipe, 100 – Centro).</p></article></main>`,
+        );
+      if (url.includes("joinville.sc.gov.br/?"))
+        return page(
+          `<main><h1>Buscando em Notícias</h1><a href="${article}">CBEA promove feira de adoção com horário</a></main>`,
+        );
+      return new Response(null, { status: 503 });
+    }) as typeof fetch;
+  await maintenance(db, network("das 9h às 13h"));
+  await maintenance(db, network("das 10h às 14h"));
+  const found = (await listed(db, "events")).filter((e) => e.automatic);
+  expect(found).toHaveLength(1);
+  expect(new Date(found[0].start!).getUTCHours()).toBe(13);
 });
 
 it("mostra horário das feiras, telefone de socorro, última verificação e filtro sem contagem zero", async () => {
@@ -271,9 +355,9 @@ it("mostra horário das feiras, telefone de socorro, última verificação e fil
     .run();
   const home = await (await call("/")).text();
   expect(home).toContain('href="tel:+554734250827"');
-  expect(home).toContain("Última busca automática nas fontes oficiais");
+  expect(home).toContain("Última busca automática nas fontes");
   expect(await (await call("/agenda")).text()).toContain(
-    "Última busca automática nas fontes oficiais",
+    "Última busca automática nas fontes",
   );
   const vacina = await (
     await call("/servicos?categoria=Vacina%C3%A7%C3%A3o")

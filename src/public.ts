@@ -112,9 +112,11 @@ function eventList(events: Entry[], compact = false) {
         return `<li class="tag-entry fair">${stamp(e.start!)}<div class="fair-text line">${title} <p class="place">${esc(
           [
             weekday.format(new Date(e.start!)).replace(".", ""),
-            clock.format(new Date(e.start!)) +
-              "–" +
-              clock.format(new Date(e.end!)),
+            e.endEstimated
+              ? "a partir das " + clock.format(new Date(e.start!))
+              : clock.format(new Date(e.start!)) +
+                "–" +
+                clock.format(new Date(e.end!)),
             e.location?.split(",")[0],
           ]
             .filter(Boolean)
@@ -125,7 +127,11 @@ function eventList(events: Entry[], compact = false) {
           ? clock.format(new Date(e.end!))
           : dateLabel(e.end!, true);
       return `<li class="tag-entry fair">${stamp(e.start!)}<div class="fair-text">${title}
-      <p class="when"><time datetime="${esc(e.start)}">${esc(dateLabel(e.start!, true))}</time> até <time datetime="${esc(e.end)}">${esc(endText)}</time></p>
+      <p class="when"><time datetime="${esc(e.start)}">${esc(dateLabel(e.start!, true))}</time>${
+        e.endEstimated
+          ? " · término não informado"
+          : ` até <time datetime="${esc(e.end)}">${esc(endText)}</time>`
+      }</p>
       <p class="where">${esc([e.type, e.location].filter(Boolean).join(" · "))}</p></div></li>`;
     })
     .join("")}</ul>`;
@@ -137,7 +143,7 @@ async function lastCheck(db: D1Database) {
     .prepare("SELECT max(finished_at) AS at FROM scrape_runs WHERE status='ok'")
     .first<{ at: string | null }>();
   return row?.at
-    ? `<p class="last-check">Última busca automática nas fontes oficiais: <time datetime="${esc(row.at)}">${esc(dateLabel(row.at, true))}</time>. A data em que cada evento foi conferido com a publicação original aparece na página dele.</p>`
+    ? `<p class="last-check">Última busca automática nas fontes: <time datetime="${esc(row.at)}">${esc(dateLabel(row.at, true))}</time>. A data em que cada evento foi conferido com a publicação original aparece na página dele.</p>`
     : "";
 }
 
@@ -362,7 +368,9 @@ function contactDetails(e: Entry, table: Table) {
 }
 function evidence(e: Entry) {
   const status = e.automatic
-    ? "Coletado automaticamente de notícia da Prefeitura · confira a publicação original"
+    ? "Coletado automaticamente de " +
+      (e.collectedFrom || "notícia da Prefeitura de Joinville") +
+      " · confira a publicação original"
     : e.cost === "incerto"
       ? "Fonte consultada · Gratuidade sem confirmação"
       : "Informações conferidas na fonte";
@@ -417,7 +425,7 @@ async function detail(
       ${safeUrl(e.sourceUrl) ? link(e.sourceUrl, "Abrir a publicação do evento") : ""}</p>`;
     body += `${confirmation}<section><h2>Quando acontece</h2><dl>
       ${term("Início", `<time datetime="${esc(e.start)}">${esc(dateLabel(e.start!, true))}</time>`)}
-      ${term("Término", `<time datetime="${esc(e.end)}">${esc(dateLabel(e.end!, true))}</time>`)}
+      ${term("Término", e.endEstimated ? "Não informado pela fonte" : `<time datetime="${esc(e.end)}">${esc(dateLabel(e.end!, true))}</time>`)}
       ${term("Organização", org ? link(href("organizations", org), e.organizer || org.title) : esc(e.organizer || ""))}</dl></section>
       ${contactDetails(e, t)}<section><h2>Compartilhar evento</h2><div class="actions">
       ${link("https://wa.me/?text=" + encodeURIComponent(e.title + " " + permalink), "Enviar pelo WhatsApp")}
@@ -428,7 +436,7 @@ async function detail(
       name: e.title,
       description: e.description,
       startDate: e.start,
-      endDate: e.end,
+      ...(e.endEstimated ? {} : { endDate: e.end }),
       url: permalink,
       location: { "@type": "Place", name: e.location, address: e.location },
       organizer: { "@type": "Organization", name: e.organizer },
@@ -471,7 +479,7 @@ async function about(db: D1Database): Promise<PublicView> {
     title: "Sobre o projeto",
     body: `<article class="detail">${pageHeading("Sobre o Hub Animal Joinville", "Um diretório independente para quem busca ajuda com animais em Joinville, Santa Catarina.")}
     ${paragraph("De onde vêm as informações", "Cada serviço, organização e evento tem uma publicação de referência e a data em que foi conferido. A gratuidade, os documentos e os limites de atendimento aparecem na ficha do serviço.")}
-    ${paragraph("Como a agenda é atualizada", "Uma vez por semana a equipe revisa as publicações das ONGs, protetores e órgãos públicos e atualiza a agenda. Além disso, diariamente às 06h17, no horário de Joinville, uma rotina automática lê as notícias públicas da Prefeitura de Joinville sobre feiras de adoção, mutirões e campanhas; quando a notícia traz dia, horário e local, o evento entra na agenda com o selo de coleta automática e o link da notícia original. Eventos encerrados ficam no arquivo.")}
+    ${paragraph("Como a agenda é atualizada", "Uma vez por semana a equipe revisa as publicações das ONGs, protetores e órgãos públicos e atualiza a agenda. Além disso, todos os dias às 7h e às 19h, no horário de Joinville, uma rotina automática lê as notícias públicas da Prefeitura de Joinville, o calendário de feiras do Shopping Mueller e a lista de feiras de Joinville do Adotar.com.br. Quando a fonte traz dia, horário e local, o evento entra na agenda com o selo de coleta automática e o link da publicação original. A rotina não repete um evento que já está na agenda, atualiza mudanças de horário e retira edições canceladas do calendário. Eventos encerrados ficam no arquivo.")}
     <section><h2>Última busca automática por fonte</h2><ul>${runs}</ul></section>
     <p class="actions">${link("/privacidade", "Consultar o aviso de privacidade")}</p></article>`,
   };

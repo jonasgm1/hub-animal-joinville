@@ -1,5 +1,6 @@
 {
   // Worker sem rota pública: só executa a coleta e a manutenção (Pages não tem Cron Triggers).
+  // Cron em UTC: 10h e 22h UTC = 07h e 19h em Joinville (UTC−3, sem horário de verão).
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "hubanimaljoinville-coleta",
   "main": "dist/_worker.js",
@@ -14,6 +15,6 @@
       "migrations_dir": "migrations"
     }
   ],
-  "triggers": { "crons": ["17 9 * * *"] },
+  "triggers": { "crons": ["0 10,22 * * *"] },
   "observability": { "enabled": true }
 }

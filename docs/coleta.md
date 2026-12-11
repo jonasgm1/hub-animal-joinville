@@ -1,5 +1,31 @@
 # Fontes de monitoramento
 
+## Coleta automática das 7h e 19h (11/12/2026)
+
+O Worker `hubanimaljoinville-coleta` roda todos os dias às **07h e às 19h em Joinville** (`"crons": ["0 10,22 * * *"]` em `wrangler.cron.jsonc`; a Cloudflare usa UTC e Joinville está em UTC−3, sem horário de verão). Não há GitHub Actions envolvido: depois de `npm run deploy`, o agendamento roda na Cloudflare, no plano gratuito.
+
+| Fonte (`data/sources.json`) | Tipo | O que vira evento |
+| --- | --- | --- |
+| Prefeitura · buscas `feira de adoção`, `adoção cbea`, `castração` | `events` | Notícia com dia, horário e local. |
+| Prefeitura · carta de castração | `service` | Nada: alterações ficam pendentes para a equipe. |
+| Shopping Mueller · calendário 2026 | `calendar` | Cada data futura do calendário, com o grupo, início às 10h e término não informado. Data retirada do calendário arquiva o evento automático (`coleta-removido`). |
+| Adotar.com.br · feiras em Joinville | `listing` | Cada feira futura da cidade cuja ficha (`h-event`) traga Cidade = Joinville/SC, início com horário e local. A ficha cita a publicação original, usada como contato. |
+
+Como uma execução funciona (`src/maintenance.ts` e `src/collect.ts`):
+
+1. Arquiva eventos encerrados e adquire uma trava de 5 minutos (duas execuções nunca correm juntas).
+2. Lê o robots.txt **uma vez por origem** e cada página **uma vez por execução**; notícias que aparecem em mais de uma busca são lidas uma só vez. Há um teto de 44 requisições por execução (o plano gratuito permite 50) e de 6 páginas por fonte.
+3. Pula, sem abrir, notícias que a busca da Prefeitura data de mais de 30 dias e páginas que execuções anteriores marcaram como `stale` (notícia antiga) ou `past` (evento já ocorrido).
+4. Extrai dia ("neste domingo", "no próximo sábado (5/12)", "18/10", "5 de janeiro"), horário ("das 9h às 13h", "das 8h30 às 12h", "entre 14h e 18h", ou só o início: "a partir das 17h", "começa às 17h") e local (endereço entre parênteses ou um lugar nomeado: praça, parque, shopping, sede, arena, escola…).
+5. Antes de publicar, compara com a agenda: mesmo dia em Joinville, início até 3 horas de diferença e mesmo local, organizador ou nome = duplicado (observação `duplicate`). Um evento automático cuja fonte mudou (por exemplo, novo horário) é atualizado; eventos da equipe nunca são alterados pela coleta.
+6. Registra cada execução em `scrape_runs` com um resumo ("2 evento(s) publicados, 1 atualizados") e cada página nova em `source_observations`.
+
+Para conferir sem gravar nada: `node scripts/smoke-collect.mjs` (lista os eventos que seriam publicados e o total de requisições). Execução real em 11/12/2026: seis fontes `ok`, 13 requisições, calendário do Mueller com as feiras de 12/12 e 19/12 (já cadastradas pela equipe, reconhecidas como duplicadas) e a notícia do Dog Jingle Bell (05/12) extraída com local "Praça Nereu Ramos, Centro" e início às 17h.
+
+Na virada do ano, cadastre em `data/sources.json` a URL do calendário do Mueller do novo ano (o endereço muda a cada ano).
+
+## Histórico
+
 > Atualização de 23/11/2026: o cadastro passou a ter quatro fontes, todas no portal da Prefeitura (três buscas de notícias e a carta de castração). A coleta roda duas vezes por dia e, quando a notícia traz dia, horário e endereço, publica o evento com o selo "Coletado automaticamente". Ver "Publicação automática" no fim deste documento.
 
 Conferência em 20 de novembro de 2026, com agente identificado como `AnimalJoinville/1.0`. O cadastro versionado em `data/sources.json` delimita cada endereço e sua finalidade.
@@ -51,17 +77,18 @@ Execução real em produção em 23/11/2026 às 22h05 UTC: as quatro fontes term
 
 ## Calendários e fontes complementares de feiras
 
-O cron diário, às 06h17 no horário de Joinville, também verifica o [calendário 2026 do Shopping Mueller](https://muellerjoinville.com.br/atracao/shopping-mueller-divulga-calendario-de-feirinhas-de-adocao-animal-para-2026/).
-A rotina consulta o robots.txt do próprio shopping e registra mudanças da
-programação como observações pendentes em D1. A curadoria confere alterações
-na fonte e com a organização antes de editar o seed. O calendário indica
-horário de início e não autoriza inferir término. A virada de ano requer
-cadastrar a nova publicação quando o shopping divulgá-la.
+O cron (hoje às 07h e 19h no horário de Joinville) também verifica o [calendário 2026 do Shopping Mueller](https://muellerjoinville.com.br/atracao/shopping-mueller-divulga-calendario-de-feirinhas-de-adocao-animal-para-2026/).
+A rotina consulta o robots.txt do próprio shopping e, desde 11/12/2026,
+publica cada data futura como evento automático (ver o início deste
+documento). O calendário indica só o horário de início: a página mostra
+"término não informado". A virada de ano requer cadastrar a nova publicação
+quando o shopping divulgá-la.
 
 O [Garten Shopping](https://www.gartenshopping.com.br/fique-por-dentro/),
 o [Abrigo Animal](https://abrigoanimal.org.br/) e a [FRADA](https://frada.com.br/)
 são fontes de conferência. O [Adotar.com.br](https://adotar.com.br/feiras-adocao/joinville-sc)
-é um índice para descoberta. Feiras antigas e recorrências anunciadas
+é lido automaticamente desde 11/12/2026 (robots.txt permite as páginas de
+feiras); cada evento aponta para a ficha e para a publicação original citada nela. Feiras antigas e recorrências anunciadas
 anteriormente não confirmam uma nova edição.
 
 Para automatizar novas organizações, a opção preferida é um feed ICS ou RSS

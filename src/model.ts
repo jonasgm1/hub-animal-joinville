@@ -63,6 +63,10 @@ export interface Entry {
   organizer?: string;
   contact?: string;
   automatic?: boolean;
+  /** Name of the public source the collector read, shown on the event page. */
+  collectedFrom?: string;
+  /** The source gave only a start time; `end` is an estimate for the calendar. */
+  endEstimated?: boolean;
 }
 export interface Row {
   slug: string;
@@ -124,6 +128,40 @@ export const dateLabel = (s: string, time = false) =>
   }).format(new Date(s.length === 10 ? s + "T12:00:00Z" : s));
 export const fingerprint = (e: Entry) =>
   [norm(e.title), e.start, norm(e.location || "")].join("|");
+// Words that say nothing about which place or group an event belongs to.
+const generic = new Set(
+  (
+    "a o as os de da do das dos e em no na nos nas com para por sc joinville centro rua r av avenida " +
+    "praca bairro piso terreo proximo loja shopping sede espaco evento feira feirinha adocao animal animais " +
+    "caes gatos pets de bem estar sao prefeitura municipal grupo associacao ong"
+  ).split(" "),
+);
+const marks = (s: string) =>
+  new Set(
+    norm(s)
+      .split(" ")
+      .filter((w) => w.length > 2 && !generic.has(w) && !/^\d+$/.test(w)),
+  );
+const joinvilleDay = (iso: string) =>
+  new Date(Date.parse(iso) - 3 * 3600000).toISOString().slice(0, 10);
+// Two records describe the same occurrence when they fall on the same day in Joinville,
+// start within three hours of each other and share the place or the organizer.
+export function sameOccurrence(a: Entry, b: Entry) {
+  if (!a.start || !b.start || joinvilleDay(a.start) !== joinvilleDay(b.start))
+    return false;
+  if (Math.abs(Date.parse(a.start) - Date.parse(b.start)) > 3 * 3600000)
+    return false;
+  if (a.organization && a.organization === b.organization) return true;
+  const shared = (x: string, y: string) => {
+    const m = marks(y);
+    return [...marks(x)].some((w) => m.has(w));
+  };
+  return (
+    shared(a.location || "", b.location || "") ||
+    shared(a.organizer || "", b.organizer || "") ||
+    shared(a.title, b.title)
+  );
+}
 export function matchService(e: Entry, q: URLSearchParams) {
   const hay = norm(
     [

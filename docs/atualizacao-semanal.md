@@ -3,7 +3,7 @@
 O site é somente leitura: não há formulário, cadastro nem painel. Tudo o que aparece no diretório e na agenda vem de duas origens:
 
 1. **`data/seed.json`**, o catálogo que a equipe revisa uma vez por semana a partir das publicações das ONGs, protetores, redes sociais e órgãos públicos;
-2. **a coleta automática** das notícias da Prefeitura, que roda diariamente às 06h17 (horário de Joinville) e publica sozinha os eventos com dia, horário e local explícitos (ver [coleta.md](coleta.md)).
+2. **a coleta automática**, que roda todos os dias às 7h e às 19h (horário de Joinville), lê as notícias da Prefeitura, o calendário do Shopping Mueller e a lista de feiras de Joinville do Adotar.com.br, e publica sozinha os eventos com dia, horário e local explícitos (ver [coleta.md](coleta.md)).
 
 ## Rotina
 
