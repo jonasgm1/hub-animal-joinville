@@ -690,3 +690,11 @@ form ~ section {
   margin-top: 0.45rem;
   padding-left: 1.2rem;
 }
+.urgent-call a {
+  font-weight: 800;
+}
+.last-check {
+  margin-block: 0.5rem 0;
+  font-size: 0.9rem;
+  color: var(--muted, inherit);
+}

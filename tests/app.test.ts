@@ -260,3 +260,24 @@ it("registra alterações do calendário do shopping como pendentes, sem criar e
     baseline,
   );
 });
+
+it("mostra horário das feiras, telefone de socorro, última verificação e filtro sem contagem zero", async () => {
+  const { call, sql } = setup();
+  await call("/");
+  sql
+    .prepare(
+      "INSERT INTO scrape_runs(id,source_id,started_at,finished_at,status) VALUES('r1',(SELECT id FROM sources LIMIT 1),'2026-12-10T09:17:00.000Z','2026-12-10T09:18:00.000Z','ok')",
+    )
+    .run();
+  const home = await (await call("/")).text();
+  expect(home).toContain('href="tel:+554734250827"');
+  expect(home).toContain("Agenda conferida automaticamente em");
+  expect(await (await call("/agenda")).text()).toContain(
+    "Agenda conferida automaticamente em",
+  );
+  const vacina = await (
+    await call("/servicos?categoria=Vacina%C3%A7%C3%A3o")
+  ).text();
+  expect(vacina).toContain("Nenhum serviço próprio desta categoria");
+  expect(vacina).not.toContain("0 serviços encontrados");
+});

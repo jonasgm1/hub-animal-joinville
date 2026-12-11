@@ -1,3 +1,18 @@
 {
-  "buildPath": "comp"
+  "buildPath": "comp",
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "flat-type-hierarchy",
+        "value": "*",
+        "files": [
+          "tests/fixtures/pmj-carta.html"
+        ],
+        "createdAt": "2026-12-11T00:01:48.643Z",
+        "reason": "Claude: test fixture mirroring a third-party Prefeitura page for the collector tests, not shipped UI"
+      }
+    ]
+  }
 }

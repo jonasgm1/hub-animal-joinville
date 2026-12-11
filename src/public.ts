@@ -34,6 +34,10 @@ const day = new Intl.DateTimeFormat("pt-BR", {
   timeZone: "America/Sao_Paulo",
   day: "2-digit",
 });
+const weekday = new Intl.DateTimeFormat("pt-BR", {
+  timeZone: "America/Sao_Paulo",
+  weekday: "short",
+});
 const month = new Intl.DateTimeFormat("pt-BR", {
   timeZone: "America/Sao_Paulo",
   month: "short",
@@ -101,7 +105,17 @@ function eventList(events: Entry[], compact = false) {
     .map((e) => {
       const title = `<h3>${link(href("events", e), e.title)}</h3>`;
       if (compact)
-        return `<li class="tag-entry fair">${stamp(e.start!)}<div class="fair-text line">${title} <p class="place">${esc(e.location?.split(",")[0])}</p></div></li>`;
+        return `<li class="tag-entry fair">${stamp(e.start!)}<div class="fair-text line">${title} <p class="place">${esc(
+          [
+            weekday.format(new Date(e.start!)).replace(".", ""),
+            clock.format(new Date(e.start!)) +
+              "–" +
+              clock.format(new Date(e.end!)),
+            e.location?.split(",")[0],
+          ]
+            .filter(Boolean)
+            .join(" · "),
+        )}</p></div></li>`;
       const endText =
         dateLabel(e.start!) === dateLabel(e.end!)
           ? clock.format(new Date(e.end!))
@@ -113,10 +127,21 @@ function eventList(events: Entry[], compact = false) {
     .join("")}</ul>`;
 }
 
+// Most recent successful automatic search, so visitors can tell the agenda is not stale.
+async function lastCheck(db: D1Database) {
+  const row = await db
+    .prepare("SELECT max(finished_at) AS at FROM scrape_runs WHERE status='ok'")
+    .first<{ at: string | null }>();
+  return row?.at
+    ? `<p class="last-check">Agenda conferida automaticamente em <time datetime="${esc(row.at)}">${esc(dateLabel(row.at, true))}</time>.</p>`
+    : "";
+}
+
 async function home(db: D1Database): Promise<PublicView> {
-  const [services, events] = await Promise.all([
+  const [services, events, checked] = await Promise.all([
     listed(db, "services"),
     listed(db, "events"),
+    lastCheck(db),
   ]);
   const find = (slug: string) => services.find((e) => e.slug === slug);
   const shortcuts = [
@@ -154,6 +179,11 @@ async function home(db: D1Database): Promise<PublicView> {
     const entry = find(slug);
     return entry ? [link(href("services", entry), label)] : [];
   });
+  const rescue = find("socorro-animal-de-rua");
+  if (rescue?.phone)
+    urgent.push(
+      `<span class="urgent-call">Ligar: ${phoneMarkup(rescue.phone)}</span>`,
+    );
   const next = events
     .filter((event) => event.type === "Feira de adoção")
     .slice(0, 2);
@@ -177,14 +207,14 @@ async function home(db: D1Database): Promise<PublicView> {
         </div>
         ${urgent.length ? `<nav class="urgent" aria-label="Ajuda urgente"><div class="wrap urgent-inner"><strong>Ajuda urgente</strong>${urgent.join("")}</div></nav>` : ""}
           <img class="hero-art" src="/plates/joinville-depois-da-chuva.webp" alt="" width="1152" height="768" fetchpriority="high">
-          <a class="hero-tile hero-fairs" href="/agenda"><img src="/plates/feira-ilustrada.webp" alt="" width="520" height="520"><span>Feiras de adoção</span></a>
-          <a class="hero-tile hero-services" href="/servicos"><img src="/plates/atendimento-ilustrado.webp" alt="" width="520" height="520"><span>Serviços gratuitos</span></a>
+          <a class="hero-tile hero-fairs" href="/agenda"><img src="/plates/feira-ilustrada.webp" alt="" width="498" height="498"><span>Feiras de adoção</span></a>
+          <a class="hero-tile hero-services" href="${rescue ? href("services", rescue) : "/servicos"}"><img src="/plates/atendimento-ilustrado.webp" alt="" width="498" height="498"><span>Atendimento a animais de rua</span></a>
       </section>
       <div class="wrap home-content">
       ${shortcuts.length ? `<section class="home-block">${sectionHeading("Serviços em destaque", link("/servicos", "Ver todos os serviços"))}<ul class="shortcuts">${shortcuts.join("")}</ul></section>` : ""}
       <section class="home-block fair-board" aria-labelledby="feiras">
         <div class="section-head"><h2 id="feiras">Próximas feiras</h2>${link("/agenda", "Ver agenda completa")}</div>
-        <p class="event-reminder">${esc(eventReminder)}</p>
+        <p class="event-reminder">${esc(eventReminder)}</p>${checked}
         ${next.length ? eventList(next, true) : empty("Nenhuma feira confirmada para as próximas datas.")}
       </section>
       </div>
@@ -219,9 +249,22 @@ async function servicesView(
     <div class="filters">${menu("Categoria", "categoria", choices(categories), query)}${menu("Espécie", "especie", choices(unique(all.flatMap((e) => e.species || []))), query)}
     ${menu("Condição de acesso", "acesso", Object.entries(costs), query)}${menu("Público", "publico", choices(unique(all.map((e) => e.audience || ""))), query)}
     <button>Aplicar filtros</button>${link("/servicos", "Limpar filtros")}</div></form>
-    <section>${sectionHeading(entries.length === 1 ? "1 serviço encontrado" : entries.length + " serviços encontrados")}
-    ${entries.length ? serviceList(entries) : empty("Nenhum serviço corresponde a esta seleção. Tente outra palavra ou remova um filtro.")}
-    ${related ? "<h3>Programa relacionado</h3><p>Consulte os limites de atendimento deste programa.</p>" + serviceList([related]) : ""}</section>`,
+    <section>${
+      related
+        ? sectionHeading("Nenhum serviço próprio desta categoria") +
+          "<p>Este programa relacionado atende parte da necessidade. Consulte os limites de atendimento.</p>" +
+          serviceList([related])
+        : sectionHeading(
+            entries.length === 1
+              ? "1 serviço encontrado"
+              : entries.length + " serviços encontrados",
+          ) +
+          (entries.length
+            ? serviceList(entries)
+            : empty(
+                "Nenhum serviço corresponde a esta seleção. Tente outra palavra ou remova um filtro.",
+              ))
+    }</section>`,
   };
 }
 
@@ -243,7 +286,7 @@ async function agendaView(
     body: `${pageHeading(title, archived ? "Consulte os eventos encerrados em Joinville." : "Datas divulgadas pelos organizadores. Os horários são de Joinville.")}
     <div class="actions">${link(archived ? "/agenda" : "/agenda/arquivo", archived ? "Voltar à agenda" : "Ver eventos encerrados")}</div>
     <form class="filters" action="${path}">${menu("Tipo de evento", "tipo", choices(eventTypes), query)}<button>Filtrar eventos</button></form>
-    <section>${sectionHeading(archived ? "Eventos encerrados" : "Próximos eventos")}${archived ? "" : `<p class="event-reminder">${esc(eventReminder)}</p>`}${events.length ? eventList(events) : empty(archived ? "Nenhum evento encerrado nesta seleção." : "Nenhum evento confirmado nesta seleção. Consulte a agenda novamente mais tarde.")}</section>${archived ? "" : fairSources()}`,
+    <section>${sectionHeading(archived ? "Eventos encerrados" : "Próximos eventos")}${archived ? "" : `<p class="event-reminder">${esc(eventReminder)}</p>${await lastCheck(db)}`}${events.length ? eventList(events) : empty(archived ? "Nenhum evento encerrado nesta seleção." : "Nenhum evento confirmado nesta seleção. Consulte a agenda novamente mais tarde.")}</section>${archived ? "" : fairSources()}`,
   };
 }
 
