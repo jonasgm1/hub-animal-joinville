@@ -6,7 +6,7 @@ Diretório independente de serviços de proteção animal de Joinville, Santa Ca
 
 Projeto parceiro: [Castração Gratuita Joinville](https://castracaojoinville.pages.dev/).
 
-O site é somente leitura: sem formulários, cadastro, painel ou cookies próprios.
+O site é somente leitura: sem formulários, cadastro, painel ou cookies próprios. Organizadores sugerem eventos por um Formulário Google externo (`/divulgar`); a equipe confere cada envio antes de editar `data/seed.json`.
 
 ## Como a agenda se atualiza
 

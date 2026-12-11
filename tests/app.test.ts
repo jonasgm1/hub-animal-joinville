@@ -281,3 +281,16 @@ it("mostra horário das feiras, telefone de socorro, última verificação e fil
   expect(vacina).toContain("Nenhum serviço próprio desta categoria");
   expect(vacina).not.toContain("0 serviços encontrados");
 });
+
+it("leva organizadores ao formulário externo de divulgação", async () => {
+  const { call } = setup();
+  for (const path of ["/", "/agenda"])
+    expect(await (await call(path)).text(), path).toContain('href="/divulgar"');
+  const page = await (await call("/divulgar")).text();
+  expect(page).toContain("https://docs.google.com/forms/d/e/");
+  expect(page).toContain("Nada é publicado automaticamente");
+  expect(await (await call("/privacidade")).text()).toContain(
+    "Formulário Google",
+  );
+  expect(await (await call("/sitemap.xml")).text()).toContain("/divulgar");
+});

@@ -90,7 +90,14 @@ export async function handle(req: Request, env: Env): Promise<Response> {
       );
     await ensureCatalog(env.DB);
     if (path === "/sitemap.xml") {
-      const routes = ["/", "/servicos", "/agenda", "/organizacoes", "/sobre"];
+      const routes = [
+        "/",
+        "/servicos",
+        "/agenda",
+        "/organizacoes",
+        "/sobre",
+        "/divulgar",
+      ];
       for (const t of tables) {
         for (const e of await listed(env.DB, t))
           routes.push("/" + paths[t] + "/" + e.slug);

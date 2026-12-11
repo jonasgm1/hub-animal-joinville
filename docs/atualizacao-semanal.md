@@ -7,7 +7,12 @@ O site é somente leitura: não há formulário, cadastro nem painel. Tudo o que
 
 ## Rotina
 
-1. Levante os eventos da semana nas fontes que a equipe acompanha. Use só o que foi divulgado publicamente; não copie fotos nem textos longos.
+1. Levante os eventos da semana nas fontes que a equipe acompanha e nas respostas do formulário "Hub Animal Joinville · Divulgue sua feira" (Google Forms, aba Respostas). Para cada envio:
+   - abra o link da publicação original e confira tipo, data, horário, local e organizador. Sem publicação pública que confirme tudo, recuse;
+   - confira se é em Joinville/SC e se o evento não já está na agenda (mesma data, organizador e local);
+   - use o contato público do organizador só se ele aparecer na publicação. O e-mail de quem enviou nunca vai para o site;
+   - depois de publicar ou recusar, apague a resposta no Google Forms.
+     Use só o que foi divulgado publicamente; Use só o que foi divulgado publicamente; não copie fotos nem textos longos.
 2. Edite `data/seed.json`:
    - **novo evento**: acrescente um objeto em `events` (formato abaixo);
    - **mudança**: altere o objeto existente, mantendo o mesmo `slug`;
@@ -15,7 +20,7 @@ O site é somente leitura: não há formulário, cadastro nem painel. Tudo o que
    - eventos que já terminaram podem ficar no arquivo ou ser apagados; a rotina diária já os move para "eventos encerrados".
 3. Atualize `verifiedAt` (data `AAAA-MM-DD` da conferência) em tudo que foi conferido.
 4. Rode `npm test`. O primeiro teste valida cada entrada do catálogo e acusa o `slug` com problema.
-5. Publique: `npm run deploy` (ou faça push na `main` com o secret `CLOUDFLARE_API_TOKEN` configurado no GitHub). Na primeira visita depois da implantação, o site compara a versão do arquivo e aplica inserções, edições e arquivamentos no D1.
+5. Publique: `npm run deploy`, rodado localmente (o repositório não usa GitHub Actions). Na primeira visita depois da implantação, o site compara a versão do arquivo e aplica inserções, edições e arquivamentos no D1.
 
 ## Formato de um evento
 

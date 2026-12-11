@@ -90,6 +90,10 @@ const stamp = (iso: string) => {
 const eventReminder =
   "Antes de sair, confirme data, horário e local na página do evento ou diretamente com a ONG ou organização responsável.";
 
+const submitForm =
+  "https://docs.google.com/forms/d/e/1FAIpQLSdeThkDiXmmIJ0nktbtWrwLHUJnzwisaAbtH90OXUxb96C19Q/viewform";
+const submitLink = `<p class="actions">${link("/divulgar", "Organiza uma feira em Joinville? Divulgue aqui")}</p>`;
+
 function fairSources() {
   return `<details class="fair-sources"><summary>Onde procurar mais feiras</summary>
     <ul>
@@ -216,6 +220,7 @@ async function home(db: D1Database): Promise<PublicView> {
         <div class="section-head"><h2 id="feiras">Próximas feiras</h2>${link("/agenda", "Ver agenda completa")}</div>
         <p class="event-reminder">${esc(eventReminder)}</p>${checked}
         ${next.length ? eventList(next, true) : empty("Nenhuma feira confirmada para as próximas datas.")}
+        ${submitLink}
       </section>
       </div>
     </div>`,
@@ -286,7 +291,7 @@ async function agendaView(
     body: `${pageHeading(title, archived ? "Consulte os eventos encerrados em Joinville." : "Datas divulgadas pelos organizadores. Os horários são de Joinville.")}
     <div class="actions">${link(archived ? "/agenda" : "/agenda/arquivo", archived ? "Voltar à agenda" : "Ver eventos encerrados")}</div>
     <form class="filters" action="${path}">${menu("Tipo de evento", "tipo", choices(eventTypes), query)}<button>Filtrar eventos</button></form>
-    <section>${sectionHeading(archived ? "Eventos encerrados" : "Próximos eventos")}${archived ? "" : `<p class="event-reminder">${esc(eventReminder)}</p>${await lastCheck(db)}`}${events.length ? eventList(events) : empty(archived ? "Nenhum evento encerrado nesta seleção." : "Nenhum evento confirmado nesta seleção. Consulte a agenda novamente mais tarde.")}</section>${archived ? "" : fairSources()}`,
+    <section>${sectionHeading(archived ? "Eventos encerrados" : "Próximos eventos")}${archived ? "" : `<p class="event-reminder">${esc(eventReminder)}</p>${await lastCheck(db)}`}${events.length ? eventList(events) : empty(archived ? "Nenhum evento encerrado nesta seleção." : "Nenhum evento confirmado nesta seleção. Consulte a agenda novamente mais tarde.")}</section>${archived ? "" : fairSources() + submitLink}`,
   };
 }
 
@@ -483,11 +488,25 @@ export async function publicView(
     return agendaView(env.DB, url.searchParams, path.endsWith("/arquivo"));
   if (path === "/organizacoes") return organizationsView(env.DB);
   if (path === "/sobre") return about(env.DB);
+  if (path === "/divulgar")
+    return {
+      title: "Divulgue sua feira",
+      body: `<article class="detail">${pageHeading("Divulgue sua feira de adoção", "Para ONGs, protetores, shoppings e órgãos públicos de Joinville/SC.")}
+    ${paragraph("Como funciona", "Você preenche um Formulário Google com data, horário, local, organizador e o link da publicação original. A equipe confere cada envio com essa publicação antes de colocar o evento na agenda. Nada é publicado automaticamente.")}
+    <h2>O que aceitamos</h2><ul>
+      <li>Feiras de adoção, campanhas, mutirões e encontros abertos ao público em Joinville.</li>
+      <li>Eventos já divulgados publicamente pelo organizador, em post, página ou notícia com link.</li>
+      <li>Apenas contatos que o próprio organizador já tornou públicos.</li>
+    </ul>
+    <p class="actions">${link(submitForm, "Abrir o formulário de envio")}</p>
+    <p>O formulário fica no Google, fora deste site. Veja o ${link("/privacidade", "aviso de privacidade")}.</p></article>`,
+    };
   if (path === "/privacidade")
     return {
       title: "Privacidade",
       body: `<article class="detail">${pageHeading("Privacidade", "A consulta ao diretório é aberta e dispensa cadastro.")}
     ${paragraph("Dados coletados", "O site não tem formulários, cadastro nem cookies próprios. A Cloudflare, que hospeda o site, processa os registros técnicos de acesso necessários ao funcionamento e à segurança.")}
+    ${paragraph("Envio de eventos", "Quem quer divulgar uma feira usa um Formulário Google, fora deste site. As respostas ficam na conta Google da equipe, sob a política de privacidade do Google, e servem só para conferir e publicar o evento. O e-mail é opcional, serve para tirar dúvidas sobre o envio e nunca é publicado. Envios recusados ou já publicados são apagados da planilha de respostas.")}
     ${paragraph("Contatos publicados", "Os contatos exibidos são os divulgados publicamente pelos próprios órgãos, organizações e organizadores de eventos, com link para a publicação de origem.")}
     <h2>Denúncias de maus-tratos</h2><p>Encaminhe o relato e as informações pessoais diretamente ao canal oficial indicado no ${link("/servicos?categoria=" + encodeURIComponent("Denúncias de maus-tratos"), "diretório de serviços")}.</p></article>`,
     };
