@@ -43,5 +43,23 @@
     "termsUrl": "https://muellerjoinville.com.br/termos-de-uso/",
     "reviewedAt": "2026-11-30",
     "scope": "Leitura do calendário público para detectar mudanças para curadoria, sem republicação automática."
+  },
+  {
+    "id": "garten-fique-por-dentro",
+    "kind": "listing",
+    "title": "Garten Shopping · notícias e eventos",
+    "url": "https://www.gartenshopping.com.br/fique-por-dentro/",
+    "termsUrl": "https://www.gartenshopping.com.br/termos-uso/",
+    "reviewedAt": "2026-12-15",
+    "scope": "Leitura das publicações sobre feiras de adoção. Datas entram como \"a confirmar\", com link para a publicação, sem publicação automática."
+  },
+  {
+    "id": "adotar-joinville",
+    "kind": "listing",
+    "title": "Adotar.com.br · feiras de adoção em Joinville",
+    "url": "https://adotar.com.br/feiras-adocao/joinville-sc",
+    "termsUrl": "https://adotar.com.br/cadastro/termos",
+    "reviewedAt": "2026-12-15",
+    "scope": "Lista complementar. Só anúncios que citam Joinville, como \"a confirmar\", com link para o anúncio, sem publicação automática."
   }
 ]

@@ -51,22 +51,33 @@ Execução real em produção em 23/11/2026 às 22h05 UTC: as quatro fontes term
 
 ## Calendários e fontes complementares de feiras
 
-O cron diário, às 06h17 no horário de Joinville, também verifica o [calendário 2026 do Shopping Mueller](https://muellerjoinville.com.br/atracao/shopping-mueller-divulga-calendario-de-feirinhas-de-adocao-animal-para-2026/).
-A rotina consulta o robots.txt do próprio shopping e registra mudanças da
-programação como observações pendentes em D1. A curadoria confere alterações
-na fonte e com a organização antes de editar o seed. O calendário indica
-horário de início e não autoriza inferir término. A virada de ano requer
-cadastrar a nova publicação quando o shopping divulgá-la.
+O cron diário, às 06h17 no horário de Joinville, também lê três fontes que
+geram apenas **datas a confirmar** (tabela `leads`, migração 0002). Nada delas
+vira evento sem conferência da equipe; a agenda mostra cada data com o link da
+fonte e o calendário a destaca em ocre claro. A cada execução, as datas de uma
+fonte substituem as anteriores, e datas já cobertas por um evento publicado no
+mesmo dia não aparecem.
 
-O [Garten Shopping](https://www.gartenshopping.com.br/fique-por-dentro/),
-o [Abrigo Animal](https://abrigoanimal.org.br/) e a [FRADA](https://frada.com.br/)
-são fontes de conferência. O [Adotar.com.br](https://adotar.com.br/feiras-adocao/joinville-sc)
-é um índice para descoberta. Feiras antigas e recorrências anunciadas
-anteriormente não confirmam uma nova edição.
+| Fonte | Tipo | O que vira data a confirmar |
+|---|---|---|
+| [Shopping Mueller, calendário 2026](https://muellerjoinville.com.br/atracao/shopping-mueller-divulga-calendario-de-feirinhas-de-adocao-animal-para-2026/) | `calendar` | cada `dd/mm` futuro da programação, atribuído ao grupo citado antes dele |
+| [Garten Shopping, Fique por dentro](https://www.gartenshopping.com.br/fique-por-dentro/) | `listing` | publicações cujo endereço ou título fala de adoção, pets ou animais, que citem Joinville e um dia futuro |
+| [Adotar.com.br, Joinville](https://adotar.com.br/feiras-adocao/joinville-sc) | `listing` | anúncios em `/feira-adocao/…` que citem Joinville e um dia futuro |
+
+Regras conferidas em 15/12/2026:
+
+- Garten: robots.txt libera tudo; os termos de uso tratam de direitos autorais e
+  não falam de coleta. Guardamos só título, data e link.
+- Adotar.com.br: robots.txt bloqueia apenas `/cdn-cgi/`, `/api/`, `/admin` e
+  `/painel/`; os termos reservam marca, fotos e arquivos, que não copiamos.
+- NSC Total: fora da coleta, porque o robots.txt bloqueia a busca (`/?s=` e `/search/`).
+
+O calendário do Mueller indica horário de início e não autoriza inferir término.
+A virada de ano requer cadastrar a nova publicação quando o shopping divulgá-la.
+O [Abrigo Animal](https://abrigoanimal.org.br/) e a [FRADA](https://frada.com.br/)
+continuam como fontes de conferência manual.
 
 Para automatizar novas organizações, a opção preferida é um feed ICS ou RSS
 publicado pelo responsável, com edição datada, local, URL do anúncio e
-identificador estável. O cron pode guardar os itens como candidatos à
-curadoria e reutilizar a deduplicação. Enquanto o feed e suas permissões
-não estiverem confirmados, mantenha apenas a referência. O site orienta
-confirmar a programação com o responsável antes de sair.
+identificador estável. Enquanto o feed e suas permissões não estiverem
+confirmados, mantenha apenas a referência.

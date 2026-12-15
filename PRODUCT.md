@@ -23,7 +23,7 @@ Joinville only, every record traceable to a public source with a verification da
 
 ## Operating Context
 
-- Read-only website: no forms, accounts, panel or own cookies. Search and filters are GET forms that work without JavaScript.
+- Read-only website: no forms, accounts, panel or own cookies. Search, filters, triage and the calendar are links and GET forms that work without JavaScript; `/app.js` only makes the triage switch without a reload.
 - Pages: home, services (with filters), agenda (upcoming and archive), organizations, detail pages, about, privacy.
 - Content comes from `data/seed.json` (weekly team update) and automatic collection (events labelled "Coletado automaticamente").
 - Partner project linked: Castração Gratuita Joinville (https://castracaojoinville.pages.dev/).

@@ -7,31 +7,40 @@ import Brand from "../ui/Brand";
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#061d6b" />
     <title>AJ_TITLE</title>
     <meta name="aj-head" />
     <link rel="icon" href="/brand.svg" />
     <link rel="stylesheet" href="/style.css" />
+    <script is:inline src="/app.js" defer></script>
   </head>
   <body>
     <a href="#conteudo" class="skip">Pular para o conteúdo</a>
+    <div id="aj-alert"></div>
     <header class="masthead">
-      <div class="wrap">
+      <div class="wrap masthead-inner">
         <Brand />
         <nav class="nav" aria-label="Navegação principal">
-          <a href="/servicos">Serviços</a>
+          <a href="/servicos">Pedir ajuda</a>
+          <a href="/servicos/adotar-no-cbea">Adotar</a>
           <a href="/agenda">Agenda</a>
           <a href="/organizacoes">Organizações</a>
+          <a class="nav-cta" href="/divulgar">Divulgar uma feira</a>
         </nav>
       </div>
     </header>
-    <main id="conteudo" class="wrap" tabindex="-1"><div id="aj-content"></div></main>
+    <main id="conteudo" tabindex="-1"><div id="aj-content"></div></main>
     <footer class="footer">
-      <div class="wrap">
-        <p>Hub Animal Joinville · Diretório independente</p>
+      <div class="wrap footer-inner">
+        <div>
+          <p class="footer-name">Hub Animal Joinville</p>
+          <p class="footer-note">Diretório independente. Não é mantido pela Prefeitura nem por uma ONG.</p>
+        </div>
         <nav aria-label="Rodapé">
           <a href="/divulgar">Divulgue sua feira</a>
           <a href="/sobre">Sobre o projeto</a>
           <a href="/privacidade">Privacidade</a>
+          <a href="https://castracaojoinville.pages.dev/">Castração Gratuita Joinville</a>
         </nav>
       </div>
     </footer>

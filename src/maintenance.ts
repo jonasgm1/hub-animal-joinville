@@ -46,6 +46,20 @@ export async function maintenance(
       try {
         const candidates = await observe(s, fetcher);
         const stmts = [];
+        let fresh = 0;
+        // Leads are a snapshot: whatever the source lists today replaces what it listed before.
+        const leads = candidates.flatMap((c) => c.leads ?? []);
+        if (s.kind === "calendar" || s.kind === "listing") {
+          stmts.push(db.prepare("DELETE FROM leads WHERE source_id=?").bind(s.url));
+          for (const l of leads)
+            stmts.push(
+              db
+                .prepare(
+                  "INSERT INTO leads(id,source_id,url,day,title,place,observed_at) VALUES(?,?,?,?,?,?,?)",
+                )
+                .bind(crypto.randomUUID(), s.url, l.url, l.day, l.title, l.place ?? null, now()),
+            );
+        }
         for (const c of candidates) {
           const hash = await digest(c.context);
           const prior = await db
@@ -69,6 +83,7 @@ export async function maintenance(
             );
           const stale =
             c.published && Date.parse(c.published) < Date.now() - 21 * 86400000;
+          fresh++;
           stmts.push(
             db
               .prepare(
@@ -98,7 +113,13 @@ export async function maintenance(
             .prepare(
               "UPDATE scrape_runs SET status='ok',finished_at=?,summary=? WHERE id=?",
             )
-            .bind(now(), stmts.length + " observações novas", id),
+            .bind(
+              now(),
+              fresh +
+                " observações novas" +
+                (leads.length ? ", " + leads.length + " datas a confirmar" : ""),
+              id,
+            ),
         );
         await db.batch(stmts);
       } catch (e) {

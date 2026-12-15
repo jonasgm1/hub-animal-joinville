@@ -18,6 +18,30 @@ import {
   type Env,
   type Table,
 } from "./model";
+import {
+  countdown,
+  dateBlock,
+  empty,
+  eventCard,
+  eventReminder,
+  fairSources,
+  hours,
+  href,
+  lastCheck,
+  leadList,
+  localDay,
+  openLeads,
+  type LeadRow,
+  phoneMarkup,
+  placeName,
+  publicContact,
+  sectionHeading,
+  sourceRuns,
+  sourcesBox,
+  submitLink,
+  tag,
+  telHref,
+} from "./parts";
 
 const sectionNames: Record<Table, string> = {
   services: "Serviços",
@@ -25,40 +49,14 @@ const sectionNames: Record<Table, string> = {
   events: "Agenda",
 };
 const collate = new Intl.Collator("pt-BR", { sensitivity: "base" });
-const clock = new Intl.DateTimeFormat("pt-BR", {
-  timeZone: "America/Sao_Paulo",
-  hour: "2-digit",
-  minute: "2-digit",
-});
-const day = new Intl.DateTimeFormat("pt-BR", {
-  timeZone: "America/Sao_Paulo",
-  day: "2-digit",
-});
-const weekday = new Intl.DateTimeFormat("pt-BR", {
-  timeZone: "America/Sao_Paulo",
-  weekday: "short",
-});
-const month = new Intl.DateTimeFormat("pt-BR", {
-  timeZone: "America/Sao_Paulo",
-  month: "short",
-});
-
+const castrationForm = "https://castracaojoinville.pages.dev/";
 const castrationGuide = `<section class="request-box" aria-labelledby="solicitar-ficha">
   <h2 id="solicitar-ficha">Pedir a ficha de castração</h2>
   <p>O formulário da iniciativa independente Castração Gratuita Joinville prepara a mensagem para o WhatsApp do CBEA.</p>
-  <a class="primary-link" href="https://castracaojoinville.pages.dev/">Preencher formulário de castração</a>
+  <a class="primary-link" href="${castrationForm}">Preencher formulário de castração</a>
 </section>`;
-const href = (table: Table, e: Entry) =>
-  "/" + paths[table] + "/" + encodeURIComponent(e.slug);
-const tag = (label?: string) =>
-  label ? `<span class="tag">${esc(label)}</span>` : "";
-const empty = (text: string) => `<p class="empty">${esc(text)}</p>`;
 const unique = (items: string[]) =>
   [...new Set(items)].filter(Boolean).sort(collate.compare);
-
-function sectionHeading(title: string, more = "") {
-  return `<div class="section-head"><h2>${esc(title)}</h2>${more}</div>`;
-}
 function menu(
   label: string,
   name: string,
@@ -78,152 +76,192 @@ function serviceList(services: Entry[]) {
     .map(
       (
         e,
-      ) => `<li class="tag-entry row"><h3>${link(href("services", e), e.title)}</h3><p>${esc(e.description)}</p>
+      ) => `<li class="row"><h3>${link(href("services", e), e.title)}</h3><p>${esc(e.description)}</p>
     <div class="row-info">${tag(costs[e.cost || ""])}<span class="meta">${esc([e.category, e.audience].filter(Boolean).join(" · "))}</span></div></li>`,
     )
     .join("")}</ul>`;
 }
-const stamp = (iso: string) => {
-  const d = new Date(iso);
-  return `<time class="stamp" datetime="${esc(iso)}" aria-label="${esc(dateLabel(iso))}"><span class="stamp-day">${esc(day.format(d))}</span> <span class="stamp-month">${esc(month.format(d).replace(".", ""))}</span></time>`;
-};
-const eventReminder =
-  "Antes de sair, confirme data, horário e local na página do evento ou diretamente com a ONG ou organização responsável.";
-
 const submitForm =
   "https://docs.google.com/forms/d/e/1FAIpQLSdeThkDiXmmIJ0nktbtWrwLHUJnzwisaAbtH90OXUxb96C19Q/viewform";
-const submitLink = `<p class="actions">${link("/divulgar", "Organiza uma feira em Joinville? Divulgue aqui")}</p>`;
+const eventList = (events: Entry[], today = new Date()) =>
+  `<ul class="event-list">${events.map((e) => eventCard(e, today)).join("")}</ul>`;
+const host = (u: string) => (safeUrl(u) ? new URL(u).hostname : "");
 
-function fairSources() {
-  return `<details class="fair-sources"><summary>Onde procurar mais feiras</summary>
-    <ul>
-      <li>${link("https://muellerjoinville.com.br/atracao/shopping-mueller-divulga-calendario-de-feirinhas-de-adocao-animal-para-2026/", "Shopping Mueller")} · calendário com Patinhas Carentes e Turma do Gatil.</li>
-      <li>${link("https://www.gartenshopping.com.br/fique-por-dentro/", "Garten Shopping")} · publicações do shopping, incluindo feiras com grupos locais.</li>
-      <li>${link("https://abrigoanimal.org.br/", "Abrigo Animal")} e ${link("https://frada.com.br/", "FRADA")} · canais oficiais das organizações.</li>
-      <li>${link("https://adotar.com.br/feiras-adocao/joinville-sc", "Adotar.com.br")} · lista complementar. Confirme no anúncio original.</li>
-    </ul></details>`;
+/** Strip shown on every page: who answers an injured street animal, by time of day. */
+export function emergency(services: Entry[], at = new Date()) {
+  const rescue = services.find((e) => e.slug === "socorro-animal-de-rua");
+  if (!rescue?.phone) return "";
+  const text = rescue.hours || "";
+  const office = /Emergência:\s*[^,]*?\d{4}\s+em\s+([^.]+)\./.exec(text)?.[1];
+  const shift = /Plantão[^:]*:\s*(\(\d\d\)\s*\d{4,5}-\d{4})/.exec(text)?.[1];
+  const wild = services.find((e) => e.slug === "socorro-animal-silvestre");
+  const wildCall = /\b190\b/.test(wild?.hours || "");
+  const parts = [
+    `<span>${esc(office ? office[0].toUpperCase() + office.slice(1) : "Emergência")}: ${phoneMarkup(rescue.phone)}</span>`,
+    shift ? `<span>Fora desse horário: ${phoneMarkup(shift)}</span>` : "",
+    wildCall && wild
+      ? `<span>${link(href("services", wild), "Animal silvestre")} em extrema urgência: ${phoneMarkup("190")}</span>`
+      : "",
+  ];
+  // Joinville office hours: weekdays 7h–19h (the official page; holidays not covered).
+  const local = new Intl.DateTimeFormat("en-US", {
+    timeZone: "America/Sao_Paulo",
+    weekday: "short",
+    hour: "numeric",
+    hourCycle: "h23",
+  }).formatToParts(at);
+  const wd = local.find((p) => p.type === "weekday")?.value;
+  const h = Number(local.find((p) => p.type === "hour")?.value);
+  const daytime = wd !== "Sat" && wd !== "Sun" && h >= 7 && h < 19;
+  const now = daytime || !shift ? rescue.phone : shift;
+  return `<aside class="alert" aria-label="Animal de rua ferido"><div class="wrap alert-inner"><strong>Animal de rua ferido?</strong>${parts.join("")}</div></aside>
+  <a class="call-bar" href="${esc(telHref(now))}"><span aria-hidden="true">☎</span> Socorro animal agora: ${esc(now)}</a>`;
 }
 
-function eventList(events: Entry[], compact = false) {
-  return `<ul class="${compact ? "tags" : "list"}">${events
-    .map((e) => {
-      const title = `<h3>${link(href("events", e), e.title)}</h3>`;
-      if (compact)
-        return `<li class="tag-entry fair">${stamp(e.start!)}<div class="fair-text line">${title} <p class="place">${esc(
-          [
-            weekday.format(new Date(e.start!)).replace(".", ""),
-            clock.format(new Date(e.start!)) +
-              "–" +
-              clock.format(new Date(e.end!)),
-            e.location?.split(",")[0],
-          ]
-            .filter(Boolean)
-            .join(" · "),
-        )}</p></div></li>`;
-      const endText =
-        dateLabel(e.start!) === dateLabel(e.end!)
-          ? clock.format(new Date(e.end!))
-          : dateLabel(e.end!, true);
-      return `<li class="tag-entry fair">${stamp(e.start!)}<div class="fair-text">${title}
-      <p class="when"><time datetime="${esc(e.start)}">${esc(dateLabel(e.start!, true))}</time> até <time datetime="${esc(e.end)}">${esc(endText)}</time></p>
-      <p class="where">${esc([e.type, e.location].filter(Boolean).join(" · "))}</p></div></li>`;
-    })
-    .join("")}</ul>`;
+interface Triage {
+  key: string;
+  label: string;
+  slug: string;
+  urgent?: boolean;
+}
+const triage: Triage[] = [
+  { key: "ferido", label: "Animal de rua ferido", slug: "socorro-animal-de-rua", urgent: true },
+  { key: "castrar", label: "Quero castrar", slug: "castracao" },
+  { key: "adotar", label: "Quero adotar", slug: "adotar-no-cbea" },
+  { key: "maus-tratos", label: "Vi maus-tratos", slug: "denunciar-maus-tratos" },
+  { key: "silvestre", label: "Achei um animal silvestre", slug: "socorro-animal-silvestre" },
+  { key: "perdido", label: "Meu animal sumiu", slug: "animal-desaparecido" },
+];
+const sentences = (s = "", n = 3) =>
+  s
+    .split(/(?<=[.!?])\s+/)
+    .filter(Boolean)
+    .slice(0, n);
+function triageAction(e: Entry) {
+  if (e.slug === "castracao")
+    return `<a class="btn btn-primary" href="${castrationForm}">Preencher formulário de castração</a>`;
+  if (e.phone)
+    return `<a class="btn btn-primary" href="${esc(telHref(e.phone))}">Ligar ${esc(e.phone)}</a>`;
+  if (e.whatsapp)
+    return `<a class="btn btn-primary" href="https://wa.me/55${esc(e.whatsapp.replace(/\D/g, ""))}">Mandar mensagem ${esc(e.whatsapp)}</a>`;
+  if (e.website && safeUrl(e.website))
+    return `<a class="btn btn-primary" href="${esc(e.website)}">Abrir o canal oficial</a>`;
+  return "";
+}
+function triagePanel(t: Triage, e: Entry, orgs: Entry[], open: boolean) {
+  const org = orgs.find((o) => o.slug === e.organization);
+  const steps = sentences(e.steps);
+  return `<div class="triage-panel" id="painel-${t.key}" data-painel="${t.key}"${open ? "" : " hidden"}>
+    <div>
+      <div class="badges">${t.urgent ? tag("Urgente", "urgent") : ""}${tag(e.category)}${e.cost ? tag(costs[e.cost], "check") : ""}</div>
+      <h3>${esc(e.title)}</h3>
+      ${e.eligibility ? `<p class="who">${esc(sentences(e.eligibility, 2).join(" "))}</p>` : ""}
+      ${org ? `<p class="org">Responsável: ${link(href("organizations", org), org.title)}</p>` : ""}
+    </div>
+    ${steps.length ? `<ol class="steps">${steps.map((s) => `<li>${esc(s)}</li>`).join("")}</ol>` : ""}
+    <div class="triage-actions">
+      ${triageAction(e)}
+      ${e.hours ? `<p class="hours">${esc(e.hours)}</p>` : ""}
+      <a class="btn btn-ghost" href="${href("services", e)}">Ver a ficha completa</a>
+      <p class="source-note">Fonte: ${esc(host(e.sourceUrl) || "publicação oficial")} · conferido em <time datetime="${esc(e.verifiedAt)}">${esc(dateLabel(e.verifiedAt))}</time></p>
+    </div>
+  </div>`;
 }
 
-// Most recent successful automatic search, so visitors can tell the agenda is not stale.
-async function lastCheck(db: D1Database) {
-  const row = await db
-    .prepare("SELECT max(finished_at) AS at FROM scrape_runs WHERE status='ok'")
-    .first<{ at: string | null }>();
-  return row?.at
-    ? `<p class="last-check">Última busca automática nas fontes oficiais: <time datetime="${esc(row.at)}">${esc(dateLabel(row.at, true))}</time>. A data em que cada evento foi conferido com a publicação original aparece na página dele.</p>`
-    : "";
-}
+const searchIcon = `<svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>`;
 
-async function home(db: D1Database): Promise<PublicView> {
-  const [services, events, checked] = await Promise.all([
+async function home(db: D1Database, query: URLSearchParams): Promise<PublicView> {
+  const [services, orgs, events, checked, runs] = await Promise.all([
     listed(db, "services"),
+    listed(db, "organizations"),
     listed(db, "events"),
     lastCheck(db),
+    sourceRuns(db),
   ]);
+  const today = new Date();
+  const upcoming = events.filter((e) => Date.parse(e.end!) > +today);
+  const fairs = upcoming.filter((e) => e.type === "Feira de adoção");
+  const next = fairs[0];
+  const options = triage.flatMap((t) => {
+    const e = services.find((s) => s.slug === t.slug);
+    return e ? [{ t, e }] : [];
+  });
+  const chosen =
+    options.find((o) => o.t.key === query.get("ajuda"))?.t.key ||
+    options[0]?.t.key;
   const find = (slug: string) => services.find((e) => e.slug === slug);
-  const shortcuts = [
-    {
-      slug: "castracao",
-      title: "Castração gratuita",
-      description: "Peça a ficha pelo WhatsApp do CBEA.",
-      symbol: "＋",
-    },
-    {
-      slug: "adotar-no-cbea",
-      title: "Adotar um animal",
-      description: "Veja como conhecer cães e gatos acolhidos pelo CBEA.",
-      symbol: "♡",
-    },
-    {
-      slug: "microchipagem",
-      title: "Microchipagem",
-      description: "Saiba como agendar a identificação do seu animal.",
-      symbol: "⌖",
-    },
-  ].flatMap((item) => {
-    const service = find(item.slug);
-    if (!service) return [];
-    return [
-      `<li><a href="${href("services", service)}"><span class="shortcut-icon" aria-hidden="true">${item.symbol}</span>
-      <span><strong>${item.title}</strong><span class="shortcut-description">${item.description}</span></span>
-      <span class="shortcut-arrow" aria-hidden="true"></span></a></li>`,
-    ];
-  });
-  const urgent = [
-    ["socorro-animal-de-rua", "Animal de rua ferido"],
-    ["denunciar-maus-tratos", "Denunciar maus-tratos"],
-  ].flatMap(([slug, label]) => {
-    const entry = find(slug);
-    return entry ? [link(href("services", entry), label)] : [];
-  });
-  const rescue = find("socorro-animal-de-rua");
-  if (rescue?.phone)
-    urgent.push(
-      `<span class="urgent-call">Socorro a animais de rua: ${phoneMarkup(rescue.phone)}</span>`,
-    );
-  const next = events
-    .filter((event) => event.type === "Feira de adoção")
-    .slice(0, 2);
+  const adopt = find("adotar-no-cbea");
+  const foster = find("lar-temporario");
+  const nextCard = next
+    ? `<a class="next-card" href="${href("events", next)}">${dateBlock(next.start!)}<span>
+        <span class="when">Próxima feira · ${esc(countdown(next.start!, today))}</span>
+        <strong>${esc(next.title)}</strong>
+        <span class="where">${esc([hours(next.start!, next.end), placeName(next)].filter(Boolean).join(" · "))}</span></span></a>`
+    : `<a class="next-card" href="/agenda"><span><span class="when">Agenda</span><strong>Nenhuma feira confirmada agora</strong><span class="where">Veja onde procurar mais feiras</span></span></a>`;
+  const later = localDay(new Date(+today + 7 * 86400000));
   return {
+    wide: true,
     title: "Proteção animal em Joinville",
     description:
       "Encontre serviços de proteção animal, contatos oficiais, feiras de adoção e organizações de Joinville, Santa Catarina.",
-    body: `<div class="home">
-      <section class="hero" aria-labelledby="pergunta">
-          <div class="wrap hero-title">
-            <h1 id="pergunta">Encontre ajuda para animais <span>em Joinville</span></h1>
-          </div>
-        <div class="finder">
-          <div class="wrap finder-inner">
-            <p>Consulte serviços gratuitos, contatos oficiais e feiras de adoção.</p>
-            <form class="searchtag" action="/servicos" role="search">
-              <label><span class="sr-only">Buscar serviços</span><input type="search" name="q" placeholder="Ex.: castração ou resgate" maxlength="200"></label>
-              <button>Buscar</button>
-            </form>
-          </div>
-        </div>
-        ${urgent.length ? `<nav class="urgent" aria-label="Ajuda urgente"><div class="wrap urgent-inner"><strong>Ajuda urgente</strong>${urgent.join("")}</div></nav>` : ""}
-          <img class="hero-art" src="/plates/joinville-depois-da-chuva.webp" alt="" width="1152" height="768" fetchpriority="high">
-          <a class="hero-tile hero-fairs" href="/agenda"><img src="/plates/feira-ilustrada.webp" alt="" width="498" height="498"><span>Feiras de adoção</span></a>
-          <a class="hero-tile hero-services" href="${rescue ? href("services", rescue) : "/servicos"}"><img src="/plates/atendimento-ilustrado.webp" alt="" width="498" height="498"><span>Atendimento a animais de rua</span></a>
-      </section>
-      <div class="wrap home-content">
-      ${shortcuts.length ? `<section class="home-block">${sectionHeading("Serviços em destaque", link("/servicos", "Ver todos os serviços"))}<ul class="shortcuts">${shortcuts.join("")}</ul></section>` : ""}
-      <section class="home-block fair-board" aria-labelledby="feiras">
-        <div class="section-head"><h2 id="feiras">Próximas feiras</h2>${link("/agenda", "Ver agenda completa")}</div>
-        <p class="event-reminder">${esc(eventReminder)}</p>${checked}
-        ${next.length ? eventList(next, true) : empty("Nenhuma feira confirmada para as próximas datas.")}
-        ${submitLink}
-      </section>
+    body: `<section class="wrap hero" aria-labelledby="titulo">
+      <div class="hero-text">
+        <p class="eyebrow">Joinville · Santa Catarina</p>
+        <h1 id="titulo">Ajuda para animais <em>em Joinville</em></h1>
+        <p class="lede">Contatos oficiais, castração gratuita, adoção e as próximas feiras, com a fonte de cada informação.</p>
+        <form class="search-pill" action="/servicos" role="search">
+          <label>${searchIcon}<span class="sr-only">Buscar serviços</span><input type="search" name="q" placeholder="Castração, resgate, adoção…" maxlength="200"></label>
+          <button>Buscar</button>
+        </form>
       </div>
-    </div>`,
+      <div class="hero-figure">
+        <img src="/plates/joinville-depois-da-chuva.webp" alt="Um cachorro caramelo e um gato malhado numa varanda depois da chuva, entre hibiscos." width="1152" height="768" fetchpriority="high">
+        ${nextCard}
+      </div>
+    </section>
+    ${
+      options.length
+        ? `<section class="band-deep" id="triagem" aria-labelledby="triagem-titulo"><div class="wrap band-inner">
+      <div class="band-head"><h2 id="triagem-titulo">O que está acontecendo?</h2><p>Escolha a situação. Mostramos quem atende, como pedir e o contato certo.</p></div>
+      <ul class="chips">${options
+        .map(
+          ({ t }) =>
+            `<li><a class="chip" href="/?ajuda=${t.key}#triagem" data-ajuda="${t.key}" aria-controls="painel-${t.key}" aria-current="${t.key === chosen}">${esc(t.label)}</a></li>`,
+        )
+        .join("")}</ul>
+      <p class="sr-only" id="triagem-aviso" aria-live="polite"></p>
+      ${options.map(({ t, e }) => triagePanel(t, e, orgs, t.key === chosen)).join("")}
+    </div></section>`
+        : ""
+    }
+    <section class="wrap split" aria-labelledby="feiras">
+      <div class="stack">
+        <p class="eyebrow">Agenda automática</p>
+        <h2 id="feiras">Próximas feiras de adoção</h2>
+        <p class="lede">Toda manhã o site lê as fontes oficiais. O que traz dia, horário e local entra na agenda com o link da publicação.</p>
+        ${sourcesBox(runs)}
+        ${checked}
+      </div>
+      <div class="stack-tight">
+        <p class="event-reminder">${esc(eventReminder)}</p>
+        ${
+          fairs.length
+            ? eventList(fairs.slice(0, 3), today)
+            : `<div class="empty-card">${dateBlock(later + "T15:00:00Z", true, true)}<p>Nenhuma feira confirmada para as próximas datas. A busca roda de novo amanhã cedo.</p></div>`
+        }
+        <a class="more" href="/agenda">Ver a agenda completa</a>
+        ${submitLink}
+      </div>
+    </section>
+    <section class="wrap cards" aria-label="Outras formas de ajudar">
+      ${adopt ? `<a class="card" href="${href("services", adopt)}"><img src="/plates/feira-ilustrada.webp" alt="" width="498" height="498" loading="lazy"><span class="card-body"><strong>Adotar</strong><span>Conheça cães e gatos do CBEA na feira virtual ou numa feira de adoção.</span></span></a>` : ""}
+      ${foster ? `<a class="card" href="${href("services", foster)}"><img src="/plates/atendimento-ilustrado.webp" alt="" width="498" height="498" loading="lazy"><span class="card-body"><strong>Ajudar sem adotar</strong><span>Ofereça lar temporário para um animal acolhido pelo CBEA.</span></span></a>` : ""}
+      <div class="trust-card">
+        <p>${services.length} serviços, ${orgs.length} organizações e ${upcoming.length} ${upcoming.length === 1 ? "evento" : "eventos"} na agenda, cada um com a fonte.</p>
+        <ul><li>Toda ficha mostra a publicação original e a data da conferência.</li><li>Site independente, sem cadastro e sem cookies próprios.</li></ul>
+        <a href="/sobre">Como o site funciona</a>
+      </div>
+    </section>`,
   };
 }
 
@@ -273,25 +311,127 @@ async function servicesView(
   };
 }
 
+const monthName = new Intl.DateTimeFormat("pt-BR", {
+  timeZone: "UTC",
+  month: "long",
+  year: "numeric",
+});
+function calendar(
+  events: Entry[],
+  leads: LeadRow[],
+  month: string,
+  base: string,
+  today: string,
+) {
+  const [y, m] = month.split("-").map(Number);
+  const first = new Date(Date.UTC(y, m - 1, 1));
+  const days = new Date(Date.UTC(y, m, 0)).getUTCDate();
+  const shift = (n: number) => {
+    const d = new Date(Date.UTC(y, m - 1 + n, 1));
+    return d.toISOString().slice(0, 7);
+  };
+  const byDay = new Map<string, Entry>();
+  for (const e of events) {
+    const d = localDay(e.start!);
+    if (!byDay.has(d)) byDay.set(d, e);
+  }
+  const cells: string[] = Array(first.getUTCDay()).fill("<td></td>");
+  for (let d = 1; d <= days; d++) {
+    const iso = month + "-" + String(d).padStart(2, "0");
+    const e = byDay.get(iso);
+    const lead = leads.find((l) => l.day === iso);
+    const label = dateLabel(iso);
+    const now = iso === today ? ' aria-current="date"' : "";
+    cells.push(
+      e
+        ? `<td><a class="has-event" href="${href("events", e)}" aria-label="${esc(label + ": " + e.title)}"${now}>${d}</a></td>`
+        : lead
+          ? `<td><a class="has-lead" href="#a-confirmar" aria-label="${esc(label + ": " + lead.title + ", a confirmar")}"${now}>${d}</a></td>`
+          : `<td><span${iso === today ? ' class="today"' : ""}${now}>${d}</span></td>`,
+    );
+  }
+  while (cells.length % 7) cells.push("<td></td>");
+  const rows = [];
+  for (let i = 0; i < cells.length; i += 7)
+    rows.push("<tr>" + cells.slice(i, i + 7).join("") + "</tr>");
+  const week = [
+    ["D", "domingo"],
+    ["S", "segunda"],
+    ["T", "terça"],
+    ["Q", "quarta"],
+    ["Q", "quinta"],
+    ["S", "sexta"],
+    ["S", "sábado"],
+  ];
+  const sep = base.includes("?") ? "&" : "?";
+  return `<section class="calendar" aria-labelledby="mes">
+    <div class="calendar-head"><a href="${esc(base + sep + "mes=" + shift(-1))}" aria-label="Mês anterior">‹</a><h2 id="mes">${esc(monthName.format(first))}</h2><a href="${esc(base + sep + "mes=" + shift(1))}" aria-label="Próximo mês">›</a></div>
+    <table><thead><tr>${week.map(([s, l]) => `<th scope="col"><abbr title="${l}">${s}</abbr></th>`).join("")}</tr></thead><tbody>${rows.join("")}</tbody></table>
+    <ul class="legend"><li>Dia com evento</li>${leads.length ? '<li class="l-lead">Data a confirmar</li>' : ""}<li class="l-today">Hoje</li></ul>
+  </section>`;
+}
+
 async function agendaView(
   db: D1Database,
   query: URLSearchParams,
   archived: boolean,
 ): Promise<PublicView> {
   const type = query.get("tipo");
-  const events = (await listed(db, "events", archived)).filter(
+  const all = await listed(db, "events", archived);
+  const events = all.filter(
     (e) =>
       (!type || e.type === type) &&
       (!archived || Date.parse(e.end!) <= Date.now()),
   );
   const path = archived ? "/agenda/arquivo" : "/agenda";
   const title = archived ? "Arquivo da agenda" : "Agenda de feiras e campanhas";
+  const lead = archived
+    ? "Consulte os eventos encerrados em Joinville."
+    : "Datas divulgadas pelos organizadores e coletadas das fontes oficiais. Os horários são de Joinville.";
+  const filters = `<form class="filters" action="${path}">${menu("Tipo de evento", "tipo", choices(eventTypes), query)}<button>Filtrar eventos</button></form>`;
+  if (archived)
+    return {
+      title,
+      body: `${pageHeading(title, lead)}
+    <div class="actions">${link("/agenda", "Voltar à agenda")}</div>${filters}
+    <section>${sectionHeading("Eventos encerrados")}${events.length ? eventList(events) : empty("Nenhum evento encerrado nesta seleção.")}</section>`,
+    };
+  const today = localDay(new Date());
+  const month = /^\d{4}-(0[1-9]|1[0-2])$/.test(query.get("mes") || "")
+    ? query.get("mes")!
+    : today.slice(0, 7);
+  const base = type ? "/agenda?tipo=" + encodeURIComponent(type) : "/agenda";
+  const sources = monitorSources.map((s) => link(s.url, s.title)).join(", ");
+  const leads = await openLeads(db, all);
   return {
+    wide: true,
     title,
-    body: `${pageHeading(title, archived ? "Consulte os eventos encerrados em Joinville." : "Datas divulgadas pelos organizadores. Os horários são de Joinville.")}
-    <div class="actions">${link(archived ? "/agenda" : "/agenda/arquivo", archived ? "Voltar à agenda" : "Ver eventos encerrados")}</div>
-    <form class="filters" action="${path}">${menu("Tipo de evento", "tipo", choices(eventTypes), query)}<button>Filtrar eventos</button></form>
-    <section>${sectionHeading(archived ? "Eventos encerrados" : "Próximos eventos")}${archived ? "" : `<p class="event-reminder">${esc(eventReminder)}</p>${await lastCheck(db)}`}${events.length ? eventList(events) : empty(archived ? "Nenhum evento encerrado nesta seleção." : "Nenhum evento confirmado nesta seleção. Consulte a agenda novamente mais tarde.")}</section>${archived ? "" : fairSources() + submitLink}`,
+    body: `<div class="wrap page">${pageHeading(title, lead)}
+    <div class="agenda-grid">
+      ${calendar(events, leads, month, base, today)}
+      <section class="stack-tight" aria-labelledby="proximos">
+        ${sectionHeading("Próximos eventos", link("/agenda/arquivo", "Ver eventos encerrados"), "proximos")}
+        ${filters}
+        <p class="event-reminder">${esc(eventReminder)}</p>${await lastCheck(db)}
+        ${events.length ? eventList(events) : empty("Nenhum evento confirmado nesta seleção. Consulte a agenda novamente mais tarde.")}
+        ${
+          leads.length
+            ? `<section class="stack-tight" aria-labelledby="a-confirmar">${sectionHeading("A confirmar", "", "a-confirmar")}<p>Datas que as fontes citam, mas sem todos os detalhes. Confira na publicação antes de ir.</p>${leadList(leads)}</section>`
+            : ""
+        }
+        ${fairSources()}
+        ${submitLink}
+      </section>
+    </div></div>
+    <section class="band-deep" aria-labelledby="como"><div class="wrap band-inner">
+      <div class="band-head"><h2 id="como">Como a agenda se atualiza sozinha</h2><p>Sem planilha manual: uma rotina lê as fontes toda manhã e guarda o que encontrou.</p></div>
+      <ol class="how">
+        <li><strong>Toda manhã, às 06h17</strong><span>A rotina lê ${sources}.</span></li>
+        <li><strong>Só entra o que está completo</strong><span>Um evento é publicado quando a fonte oficial traz dia, horário e endereço. Datas incompletas aparecem como “a confirmar”.</span></li>
+        <li><strong>Cada evento leva a fonte</strong><span>A página do evento mostra o link da publicação original e quando ela foi lida.</span></li>
+        <li><strong>Organizadores também enviam</strong><span>Quem organiza uma feira pode ${link("/divulgar", "divulgar pelo formulário")}. A equipe confere antes de publicar.</span></li>
+      </ol>
+    </div></section>`,
   };
 }
 
@@ -301,29 +441,10 @@ async function organizationsView(db: D1Database): Promise<PublicView> {
     title: "Diretório de organizações",
     body: `${pageHeading("Organizações", "ONGs, grupos voluntários e órgãos públicos que atuam na proteção animal em Joinville.")}
     <section>${sectionHeading(entries.length === 1 ? "1 organização" : entries.length + " organizações")}
-    ${entries.length ? `<ul class="list">${entries.map((e) => `<li class="tag-entry row"><h3>${link(href("organizations", e), e.title)}</h3><p>${esc(e.description)}</p>${e.area ? `<p class="meta">${esc(e.area)}</p>` : ""}</li>`).join("")}</ul>` : empty("Nenhuma organização verificada até o momento.")}</section>`,
+    ${entries.length ? `<ul class="list">${entries.map((e) => `<li class="row"><h3>${link(href("organizations", e), e.title)}</h3><p>${esc(e.description)}</p>${e.area ? `<p class="meta">${esc(e.area)}</p>` : ""}</li>`).join("")}</ul>` : empty("Nenhuma organização verificada até o momento.")}</section>`,
   };
 }
 
-function phoneMarkup(value: string, whatsapp = false) {
-  const match =
-    /^\s*(?:\+?55\s*)?\(?([1-9]\d)\)?[\s.-]*(\d{4,5})[\s.-]*(\d{4})\s*$/.exec(
-      value,
-    );
-  if (match)
-    return link(
-      (whatsapp ? "https://wa.me/55" : "tel:+55") + match.slice(1).join(""),
-      value,
-    );
-  if (!whatsapp && /^\d{3}$/.test(value)) return link("tel:" + value, value);
-  return esc(value);
-}
-function publicContact(value: string) {
-  if (safeUrl(value)) return link(value, value);
-  if (/^[\w.!%+-]+@[\w.-]+\.[a-z]{2,}$/i.test(value))
-    return link("mailto:" + value, value);
-  return phoneMarkup(value);
-}
 function term(name: string, content: string) {
   return content ? `<dt>${esc(name)}</dt><dd>${content}</dd>` : "";
 }
@@ -357,7 +478,7 @@ function contactDetails(e: Entry, table: Table) {
     ),
   ].join("");
   return fields
-    ? `<section class="contact-box tag-entry"><h2>Contatos e atendimento</h2><dl>${fields}</dl></section>`
+    ? `<section class="contact-box"><h2>Contatos e atendimento</h2><dl>${fields}</dl></section>`
     : "";
 }
 function evidence(e: Entry) {
@@ -367,7 +488,7 @@ function evidence(e: Entry) {
       ? "Fonte consultada · Gratuidade sem confirmação"
       : "Informações conferidas na fonte";
   const host = safeUrl(e.sourceUrl) ? new URL(e.sourceUrl).hostname : "";
-  return `<section class="evidence tag-entry"><h2>Fonte e verificação</h2><p>${tag(status)}</p>
+  return `<section class="evidence"><h2>Fonte e verificação</h2><p>${tag(status)}</p>
     <p>${e.automatic ? "Coletado em" : "Última verificação em"} <time datetime="${esc(e.verifiedAt)}">${esc(dateLabel(e.verifiedAt))}</time>.</p>
     ${host ? `<p>${link(e.sourceUrl, "Consultar publicação original em " + host)}</p>` : ""}</section>`;
 }
@@ -449,29 +570,24 @@ async function detail(
 }
 
 async function about(db: D1Database): Promise<PublicView> {
-  const { results } = await db
-    .prepare(
-      "SELECT source_id,status,finished_at FROM scrape_runs r WHERE started_at=(SELECT max(started_at) FROM scrape_runs WHERE source_id=r.source_id)",
-    )
-    .all<{ source_id: string; status: string; finished_at: string | null }>();
-  const runs = monitorSources
-    .map((s) => {
-      const r = results.find((r) => r.source_id === s.url);
-      const state = !r
-        ? "ainda sem execução"
-        : r.status === "ok"
-          ? "concluída em " + dateLabel(r.finished_at!, true)
-          : r.status === "failed"
-            ? "falhou em " + dateLabel(r.finished_at!, true)
-            : "em andamento";
-      return `<li>${link(s.url, s.title)}: ${esc(state)}</li>`;
+  const runs = (await sourceRuns(db))
+    .map((r) => {
+      const state =
+        r.status === "never"
+          ? "ainda sem execução"
+          : r.status === "ok"
+            ? "concluída em " + dateLabel(r.at!, true)
+            : r.status === "failed"
+              ? "falhou em " + dateLabel(r.at!, true)
+              : "em andamento";
+      return `<li>${link(r.url, r.title)}: ${esc(state)}</li>`;
     })
     .join("");
   return {
     title: "Sobre o projeto",
     body: `<article class="detail">${pageHeading("Sobre o Hub Animal Joinville", "Um diretório independente para quem busca ajuda com animais em Joinville, Santa Catarina.")}
     ${paragraph("De onde vêm as informações", "Cada serviço, organização e evento tem uma publicação de referência e a data em que foi conferido. A gratuidade, os documentos e os limites de atendimento aparecem na ficha do serviço.")}
-    ${paragraph("Como a agenda é atualizada", "Uma vez por semana a equipe revisa as publicações das ONGs, protetores e órgãos públicos e atualiza a agenda. Além disso, diariamente às 06h17, no horário de Joinville, uma rotina automática lê as notícias públicas da Prefeitura de Joinville sobre feiras de adoção, mutirões e campanhas; quando a notícia traz dia, horário e local, o evento entra na agenda com o selo de coleta automática e o link da notícia original. Eventos encerrados ficam no arquivo.")}
+    ${paragraph("Como a agenda é atualizada", "Uma vez por semana a equipe revisa as publicações das ONGs, protetores e órgãos públicos e atualiza a agenda. Além disso, diariamente às 06h17, no horário de Joinville, uma rotina automática lê as notícias públicas da Prefeitura de Joinville, o calendário de feiras do Shopping Mueller, as publicações do Garten Shopping e a lista de feiras do Adotar.com.br. Quando uma notícia da Prefeitura traz dia, horário e local, o evento entra na agenda com o selo de coleta automática e o link da notícia original. As outras datas aparecem como “a confirmar”, com o link da fonte, até alguém da equipe conferir. Eventos encerrados ficam no arquivo.")}
     <section><h2>Última busca automática por fonte</h2><ul>${runs}</ul></section>
     <p class="actions">${link("/privacidade", "Consultar o aviso de privacidade")}</p></article>`,
   };
@@ -481,8 +597,17 @@ export async function publicView(
   env: Env,
   url: URL,
 ): Promise<PublicView | null> {
+  const [view, services] = await Promise.all([
+    route(env, url),
+    listed(env.DB, "services"),
+  ]);
+  if (view) view.alert = emergency(services);
+  return view;
+}
+
+async function route(env: Env, url: URL): Promise<PublicView | null> {
   const path = url.pathname.replace(/\/$/, "") || "/";
-  if (path === "/") return home(env.DB);
+  if (path === "/") return home(env.DB, url.searchParams);
   if (path === "/servicos") return servicesView(env.DB, url.searchParams);
   if (path === "/agenda" || path === "/agenda/arquivo")
     return agendaView(env.DB, url.searchParams, path.endsWith("/arquivo"));

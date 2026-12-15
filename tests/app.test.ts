@@ -295,3 +295,42 @@ it("leva organizadores ao formulário externo de divulgação", async () => {
   );
   expect(await (await call("/sitemap.xml")).text()).toContain("/divulgar");
 });
+
+it("mostra datas a confirmar na agenda sem criar eventos e esconde as já cobertas", async () => {
+  const { sql, call } = setup();
+  await call("/");
+  const year = new Date().getUTCFullYear() + 1;
+  sql.prepare("INSERT INTO sources(id,url,kind) VALUES('s','s','listing')").run();
+  const add = sql.prepare(
+    "INSERT INTO leads(id,source_id,url,day,title,place,observed_at) VALUES(?,?,?,?,?,?,?)",
+  );
+  add.run("a", "s", "https://adotar.com.br/feira-adocao/teste", year + "-03-07", "Feira de adoção de teste", null, "x");
+  add.run("b", "s", "https://adotar.com.br/feira-adocao/velha", "2000-01-01", "Feira antiga", null, "x");
+  const agenda = await (await call("/agenda?mes=" + year + "-03")).text();
+  expect(agenda).toContain("A confirmar");
+  expect(agenda).toContain("Feira de adoção de teste");
+  expect(agenda).toContain('class="has-lead"');
+  expect(agenda).not.toContain("Feira antiga");
+});
+
+it("mostra a triagem no início e troca de painel pelo link, sem JavaScript", async () => {
+  const { call } = setup();
+  const home = await (await call("/")).text();
+  expect(home).toContain('data-painel="ferido"');
+  expect(home).toMatch(/id="painel-castrar"[^>]*hidden/);
+  const castrar = await (await call("/?ajuda=castrar")).text();
+  expect(castrar).not.toMatch(/id="painel-castrar"[^>]*hidden/);
+  expect(castrar).toMatch(/id="painel-ferido"[^>]*hidden/);
+  expect(castrar).toContain("Preencher formulário de castração");
+});
+
+it("marca a seção atual no menu e liga a faixa de emergência", async () => {
+  const { call } = setup();
+  const agenda = await (await call("/agenda")).text();
+  expect(agenda).toContain('href="/agenda" aria-current="page"');
+  expect(agenda).toContain("Animal de rua ferido?");
+  expect(agenda).toContain('href="tel:+554734173554"');
+  const res = await call("/");
+  expect(res.headers.get("Content-Security-Policy")).toContain("script-src 'self'");
+  expect((await call("/app.js")).headers.get("Content-Type")).toContain("javascript");
+});
