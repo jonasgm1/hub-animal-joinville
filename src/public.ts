@@ -87,23 +87,12 @@ const eventList = (events: Entry[], today = new Date()) =>
   `<ul class="event-list">${events.map((e) => eventCard(e, today)).join("")}</ul>`;
 const host = (u: string) => (safeUrl(u) ? new URL(u).hostname : "");
 
-/** Strip shown on every page: who answers an injured street animal, by time of day. */
-export function emergency(services: Entry[], at = new Date()) {
-  const rescue = services.find((e) => e.slug === "socorro-animal-de-rua");
-  if (!rescue?.phone) return "";
+/** Which rescue number answers now: office line on weekdays 7h–19h, the after-hours line otherwise. */
+function rescueLines(rescue: Entry, at = new Date()) {
   const text = rescue.hours || "";
   const office = /Emergência:\s*[^,]*?\d{4}\s+em\s+([^.]+)\./.exec(text)?.[1];
   const shift = /Plantão[^:]*:\s*(\(\d\d\)\s*\d{4,5}-\d{4})/.exec(text)?.[1];
-  const wild = services.find((e) => e.slug === "socorro-animal-silvestre");
-  const wildCall = /\b190\b/.test(wild?.hours || "");
-  const parts = [
-    `<span>${esc(office ? office[0].toUpperCase() + office.slice(1) : "Emergência")}: ${phoneMarkup(rescue.phone)}</span>`,
-    shift ? `<span>Fora desse horário: ${phoneMarkup(shift)}</span>` : "",
-    wildCall && wild
-      ? `<span>${link(href("services", wild), "Animal silvestre")} em extrema urgência: ${phoneMarkup("190")}</span>`
-      : "",
-  ];
-  // Joinville office hours: weekdays 7h–19h (the official page; holidays not covered).
+  // Holidays are not detected here, so the strip always shows both numbers.
   const local = new Intl.DateTimeFormat("en-US", {
     timeZone: "America/Sao_Paulo",
     weekday: "short",
@@ -113,7 +102,23 @@ export function emergency(services: Entry[], at = new Date()) {
   const wd = local.find((p) => p.type === "weekday")?.value;
   const h = Number(local.find((p) => p.type === "hour")?.value);
   const daytime = wd !== "Sat" && wd !== "Sun" && h >= 7 && h < 19;
-  const now = daytime || !shift ? rescue.phone : shift;
+  return { office, shift, now: daytime || !shift ? rescue.phone! : shift };
+}
+
+/** Strip shown on every page: who answers an injured street animal, by time of day. */
+export function emergency(services: Entry[], at = new Date()) {
+  const rescue = services.find((e) => e.slug === "socorro-animal-de-rua");
+  if (!rescue?.phone) return "";
+  const { office, shift, now } = rescueLines(rescue, at);
+  const wild = services.find((e) => e.slug === "socorro-animal-silvestre");
+  const wildCall = /\b190\b/.test(wild?.hours || "");
+  const parts = [
+    `<span>${esc(office ? office[0].toUpperCase() + office.slice(1) : "Emergência")}: ${phoneMarkup(rescue.phone)}</span>`,
+    shift ? `<span>Fora desse horário: ${phoneMarkup(shift)}</span>` : "",
+    wildCall && wild
+      ? `<span>${link(href("services", wild), "Animal silvestre")} em extrema urgência: ${phoneMarkup("190")}</span>`
+      : "",
+  ];
   return `<aside class="alert" aria-label="Animal de rua ferido"><div class="wrap alert-inner"><strong>Animal de rua ferido?</strong>${parts.join("")}</div></aside>
   <a class="call-bar" href="${esc(telHref(now))}"><span aria-hidden="true">☎</span> Socorro animal agora: ${esc(now)}</a>`;
 }
@@ -140,8 +145,10 @@ const sentences = (s = "", n = 3) =>
 function triageAction(e: Entry) {
   if (e.slug === "castracao")
     return `<a class="btn btn-primary" href="${castrationForm}">Preencher formulário de castração</a>`;
-  if (e.phone)
-    return `<a class="btn btn-primary" href="${esc(telHref(e.phone))}">Ligar ${esc(e.phone)}</a>`;
+  if (e.phone) {
+    const number = e.slug === "socorro-animal-de-rua" ? rescueLines(e).now : e.phone;
+    return `<a class="btn btn-primary" href="${esc(telHref(number))}">Ligar ${esc(number)}</a>`;
+  }
   if (e.whatsapp)
     return `<a class="btn btn-primary" href="https://wa.me/55${esc(e.whatsapp.replace(/\D/g, ""))}">Mandar mensagem ${esc(e.whatsapp)}</a>`;
   if (e.website && safeUrl(e.website))

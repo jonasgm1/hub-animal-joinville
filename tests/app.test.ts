@@ -334,3 +334,12 @@ it("marca a seção atual no menu e liga a faixa de emergência", async () => {
   expect(res.headers.get("Content-Security-Policy")).toContain("script-src 'self'");
   expect((await call("/app.js")).headers.get("Content-Type")).toContain("javascript");
 });
+
+it("escolhe o número de socorro pelo horário de Joinville", async () => {
+  const { emergency } = await import("../src/public");
+  const services = seed.services;
+  const weekdayNoon = new Date("2026-12-16T15:00:00Z"); // quarta, 12h em Joinville
+  const sundayNight = new Date("2026-12-20T02:00:00Z"); // sábado, 23h em Joinville
+  expect(emergency(services, weekdayNoon)).toContain('class="call-bar" href="tel:+554734250827"');
+  expect(emergency(services, sundayNight)).toContain('class="call-bar" href="tel:+554734173554"');
+});
