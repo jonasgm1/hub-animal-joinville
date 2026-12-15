@@ -221,3 +221,63 @@ describe("Rascunhos de eventos a partir das notícias", () => {
     expect(o.draft?.start).toBe("2026-10-18T12:00:00.000Z");
   });
 });
+
+describe("Datas a confirmar (shoppings e listas)", () => {
+  it("lê o calendário do shopping e atribui cada data ao grupo citado antes dela", async () => {
+    const { calendarLeads } = await import("../src/collect");
+    const url = "https://muellerjoinville.com.br/atracao/x/";
+    const leads = calendarLeads(
+      "Confira a programação 2026 Turma do Gatil 21/11 e 19/12 Patinhas Carentes 12/12 Horário: a partir das 10h",
+      url,
+      "2026-11-30",
+    );
+    expect(leads).toEqual([
+      { day: "2026-12-19", title: "Feira de adoção: Turma do Gatil", url, place: "Shopping Mueller" },
+      { day: "2026-12-12", title: "Feira de adoção: Patinhas Carentes", url, place: "Shopping Mueller" },
+    ]);
+    expect(calendarLeads("Confira a programação 21/11", url)).toEqual([]);
+    expect(calendarLeads("Confira a programação 2026 Turma do Gatil 31/02", url, "2026-01-01")).toEqual([]);
+  });
+  it("só aceita anúncio de Joinville com data futura e nunca publica sozinho", async () => {
+    const { listingPage } = await import("../src/collect");
+    const url = "https://www.gartenshopping.com.br/detalhes-fique-por-dentro/feira-de-adocao/";
+    const page = (body: string) =>
+      `<main><h1>Feira de adoção no Garten</h1><p>Publicado em 01/12/2026</p><p>${body}</p></main>`;
+    const seen = listingPage(
+      page("A feira de adoção acontece no sábado, 19/12, das 10h às 16h, no Garten Shopping (Avenida Rolf Wiest, 333), em Joinville."),
+      url,
+      "2026-12-10T12:00:00.000Z",
+    );
+    expect(seen?.draft).toBeUndefined();
+    expect(seen?.leads).toEqual([
+      { day: "2026-12-19", title: "Feira de adoção no Garten", url, place: "Garten Shopping" },
+    ]);
+    expect(listingPage(page("Feira de adoção em Blumenau no dia 19/12."), url, "2026-12-10T12:00:00.000Z")).toBeUndefined();
+    expect(listingPage(page("Feira de adoção em Joinville no dia 05/12."), url, "2026-12-10T12:00:00.000Z")).toBeUndefined();
+    expect(() => listingPage("<h1>Sem conteúdo</h1>", url)).toThrow("Estrutura alterada");
+  });
+  it("cadastra só as origens conferidas e segue apenas links de anúncios", async () => {
+    const listingSources = monitorSources.filter((s) => s.kind === "listing");
+    expect(listingSources.map((s) => new URL(s.url).origin).sort()).toEqual([
+      "https://adotar.com.br",
+      "https://www.gartenshopping.com.br",
+    ]);
+    const garten = listingSources.find((s) => s.url.includes("garten"))!;
+    const detail = "https://www.gartenshopping.com.br/detalhes-fique-por-dentro/feira-adocao-patinhas/";
+    const fetcher = vi.fn(async (url: string) => {
+      if (url.endsWith("/robots.txt"))
+        return new Response("User-agent: *\nAllow: /\n", { headers: { "content-type": "text/plain" } });
+      if (url === garten.url)
+        return html(
+          `<main><a href="${detail}">Feira de adoção</a><a href="/detalhes-fique-por-dentro/liquida-verao/">Liquida</a><a href="https://outro.example/detalhes-fique-por-dentro/feira-adocao/">x</a></main>`,
+        );
+      if (url === detail)
+        return html(`<main><h1>Feira de adoção com Patinhas</h1><p>Publicado em 10/12/2099</p><p>Feira de adoção em Joinville no dia 19/12.</p></main>`);
+      throw Error("Solicitação inesperada: " + url);
+    });
+    const found = await observe(garten, fetcher);
+    expect(fetcher).toHaveBeenCalledTimes(3);
+    expect(found).toHaveLength(1);
+    expect(found[0].leads?.[0].day).toBe("2099-12-19");
+  });
+});

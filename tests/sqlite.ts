@@ -1,8 +1,9 @@
 import { DatabaseSync, type SQLInputValue } from "node:sqlite";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 export function memoryDb() {
   const sql = new DatabaseSync(":memory:");
-  sql.exec(readFileSync("migrations/0001_initial.sql", "utf8"));
+  for (const file of readdirSync("migrations").filter((f) => f.endsWith(".sql")).sort())
+    sql.exec(readFileSync("migrations/" + file, "utf8"));
   class Statement {
     constructor(
       readonly query: string,

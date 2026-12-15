@@ -1,24 +1,46 @@
 import { parseHTML } from "linkedom/worker";
 import robotsParser from "robots-parser";
 import registry from "../data/sources.json" with { type: "json" };
+import catalog from "../data/seed.json" with { type: "json" };
 import { type Entry, localUTC, slugify } from "./model";
 
 export interface MonitorSource {
   id: string;
-  kind: "events" | "service" | "calendar";
+  kind: "events" | "service" | "calendar" | "listing";
   url: string;
   title: string;
+}
+/** A date found in a source that still needs confirmation before it enters the agenda. */
+export interface Lead {
+  day: string;
+  title: string;
+  url: string;
+  place?: string;
 }
 interface Observation {
   url: string;
   context: string;
   published?: string;
   draft?: Entry;
+  leads?: Lead[];
 }
 type FetchPage = (url: string, init: RequestInit) => Promise<Response>;
 
 const publisher = "https://www.joinville.sc.gov.br";
 const calendarOrigin = "https://muellerjoinville.com.br";
+// Listing pages and which detail links to follow. Both sites' robots.txt and terms were
+// checked on 2026-12-15. They only yield leads ("a confirmar"): their pages do not name the
+// organizer in a way the agenda can state, so nothing from them is published without review.
+const listings: Record<string, { link: RegExp; topic?: RegExp; place?: string }> = {
+  "https://www.gartenshopping.com.br": {
+    link: /^\/detalhes-fique-por-dentro\/[a-z0-9-]+\/$/,
+    topic: /adoc|pet|cao|caes|gato|animal|patinha/,
+    place: "Garten Shopping",
+  },
+  "https://adotar.com.br": {
+    link: /^\/feira-adocao\/[a-z0-9-]+\/?$/,
+  },
+};
 const agent = "AnimalJoinville";
 const pageLimit = 700 * 1024;
 export const monitorSources: MonitorSource[] = registry.map(
@@ -26,7 +48,8 @@ export const monitorSources: MonitorSource[] = registry.map(
     if (!(
       ((kind === "events" || kind === "service") &&
         new URL(url).origin === publisher) ||
-      (kind === "calendar" && new URL(url).origin === calendarOrigin)
+      (kind === "calendar" && new URL(url).origin === calendarOrigin) ||
+      (kind === "listing" && new URL(url).origin in listings)
     )) {
       throw new Error("Fonte fora do catálogo de coleta.");
     }
@@ -277,6 +300,117 @@ export function draftEvent(
   };
 }
 
+
+const organizations = (catalog.organizations as { title: string }[]).map(
+  (o) => o.title.replace(/\s*\(.*\)$/, ""),
+);
+
+/**
+ * Dates in a published schedule, one lead per future date. The schedule lists each group
+ * followed by its dates ("Patinhas Carentes 12/12 …"), so a date belongs to the group named
+ * last before it.
+ */
+export function calendarLeads(
+  schedule: string,
+  url: string,
+  today = new Date().toISOString().slice(0, 10),
+): Lead[] {
+  const year = /programa[cç][aã]o\s+(\d{4})/iu.exec(schedule)?.[1];
+  if (!year) return [];
+  const folded = fold(schedule);
+  const mentions = organizations.flatMap((o) =>
+    [...folded.matchAll(new RegExp(fold(o).replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "g"))].map(
+      (m) => ({ at: m.index, who: o }),
+    ),
+  );
+  const leads: Lead[] = [];
+  for (const m of folded.matchAll(/\b(\d{2})\/(\d{2})\b/g)) {
+    const day = year + "-" + m[2] + "-" + m[1];
+    const check = new Date(day + "T12:00:00Z");
+    if (!Number.isFinite(+check) || check.toISOString().slice(0, 10) !== day)
+      continue;
+    if (day < today) continue;
+    const who = mentions
+      .filter((x) => x.at < m.index)
+      .sort((x, y) => y.at - x.at)[0]?.who;
+    leads.push({
+      day,
+      title: who ? "Feira de adoção: " + who : "Feira de adoção",
+      url,
+      place: "Shopping Mueller",
+    });
+  }
+  return leads;
+}
+
+function mainText(html: string) {
+  const area =
+    /<main[\s>][\s\S]*?<\/main>/i.exec(html)?.[0] ??
+    /<article[\s>][\s\S]*?<\/article>/i.exec(html)?.[0];
+  if (!area) throw new Error("Estrutura alterada: conteúdo principal ausente.");
+  return text(
+    area
+      .replace(/<(script|style|noscript|nav|iframe)[\s\S]*?<\/\1>/gi, " ")
+      .replace(/<br\s*\/?\s*>/gi, " "),
+  );
+}
+
+// Detail links of a listing page, filtered by the per-site pattern and topic.
+function listingLinks(html: string, origin: string) {
+  const rule = listings[origin];
+  const urls = new Set<string>();
+  for (const [, href, label] of html.matchAll(
+    /<a\s[^>]*?href\s*=\s*["']([^"']+)["'][^>]*>([\s\S]*?)<\/a>/gi,
+  )) {
+    const url = URL.parse(href.replace(/&amp;/g, "&"), origin);
+    if (
+      !url ||
+      url.origin !== origin ||
+      url.username ||
+      url.password ||
+      url.search ||
+      url.hash ||
+      !rule.link.test(url.pathname)
+    )
+      continue;
+    if (rule.topic && !rule.topic.test(fold(url.pathname + " " + text(label))))
+      continue;
+    urls.add(url.href);
+  }
+  return [...urls].slice(0, 6);
+}
+
+/** One announcement page of a listing: a lead when it names a future day in Joinville. */
+export function listingPage(
+  html: string,
+  url: string,
+  now = new Date().toISOString(),
+): Observation | undefined {
+  const origin = new URL(url).origin;
+  const rule = listings[origin];
+  const title = clean(text(/<h1[^>]*>([\s\S]*?)<\/h1>/i.exec(html)?.[1] || ""));
+  const raw = mainText(html);
+  const shown = /Publicado em\s*(\d{2})\/(\d{2})\/(\d{4})/i.exec(raw);
+  const published = shown
+    ? new Date(shown[3] + "-" + shown[2] + "-" + shown[1] + "T12:00:00Z").toISOString()
+    : now;
+  const body = shown ? raw.replace(shown[0], " ") : raw;
+  const topic = fold(title + " " + body);
+  if (!title || !/\bjoinville\b/.test(topic) || !/\badocao\b/.test(topic))
+    return undefined;
+  const full = /\b(\d{1,2})\/(\d{1,2})\/(\d{4})\b/.exec(body);
+  const day = full
+    ? full[3] + "-" + pad(full[2]) + "-" + pad(full[1])
+    : announcedDay(body, published);
+  if (!day || day < now.slice(0, 10)) return undefined;
+  return {
+    url,
+    context: [title.slice(0, 240), "Data encontrada: " + day].join("\n"),
+    published,
+    leads: [{ day, title: title.slice(0, 160), url, place: rule.place }],
+  };
+}
+
 async function describe(
   html: string,
   url: string,
@@ -388,7 +522,18 @@ export async function observe(
     const schedule = text(excerpt[0].replace(/<br\s*\/?\s*>/gi, " "));
     if (!/\b\d{2}\/\d{2}\b/.test(schedule))
       throw new Error("Estrutura alterada: datas do calendário ausentes.");
-    return [{ url: known.url, context: schedule }];
+    return [
+      { url: known.url, context: schedule, leads: calendarLeads(schedule, known.url) },
+    ];
+  }
+  if (known.kind === "listing") {
+    const origin = new URL(known.url).origin;
+    const found: Observation[] = [];
+    for (const url of listingLinks(html, origin)) {
+      const seen = listingPage(await page(url), url);
+      if (seen) found.push(seen);
+    }
+    return found;
   }
   if (known.kind === "service")
     return [await describe(html, known.url, known.kind)];

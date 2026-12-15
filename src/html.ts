@@ -15,4 +15,8 @@ export interface View {
   body: string;
   description?: string;
   structured?: object;
+  /** Full-width page that lays out its own bands; otherwise the body is wrapped. */
+  wide?: boolean;
+  /** Emergency strip shown above the header. */
+  alert?: string;
 }

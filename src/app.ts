@@ -9,7 +9,7 @@ const securityHeaders = {
   "Referrer-Policy": "strict-origin-when-cross-origin",
   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
   "Content-Security-Policy":
-    "default-src 'none'; base-uri 'none'; img-src 'self' data:; font-src 'self'; style-src 'self'; form-action 'self'; frame-ancestors 'none'",
+    "default-src 'none'; base-uri 'none'; img-src 'self' data:; font-src 'self'; script-src 'self'; style-src 'self'; form-action 'self'; frame-ancestors 'none'",
 };
 function html(v: View, url: URL, status = 200) {
   const canonical = esc(url.origin + url.pathname),
@@ -21,10 +21,25 @@ function html(v: View, url: URL, status = 200) {
     (v.structured
       ? `<script type="application/ld+json">${JSON.stringify(v.structured).replaceAll("<", "\\u003c")}</script>`
       : "");
-  const body = compiled.shell
+  const section =
+    url.pathname === "/servicos/adotar-no-cbea"
+      ? "/servicos/adotar-no-cbea"
+      : ["/servicos", "/agenda", "/organizacoes", "/divulgar"].find(
+          (p) => url.pathname === p || url.pathname.startsWith(p + "/"),
+        );
+  const shell = section
+    ? compiled.shell.replace(
+        new RegExp(`(<nav class="nav"[^>]*>[\\s\\S]*?<a)( class="nav-cta")? href="${section}"`),
+        (_, open, cta = "") => `${open}${cta} href="${section}" aria-current="page"`,
+      )
+    : compiled.shell;
+  const body = shell
     .replace("AJ_TITLE", () => title)
     .replace(/<meta name="aj-head"\s*\/?>/, () => head)
-    .replace('<div id="aj-content"></div>', () => v.body);
+    .replace('<div id="aj-alert"></div>', () => v.alert || "")
+    .replace('<div id="aj-content"></div>', () =>
+      v.wide ? v.body : `<div class="wrap page">${v.body}</div>`,
+    );
   return new Response(body, {
     status,
     headers: {

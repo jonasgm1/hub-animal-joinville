@@ -8,7 +8,7 @@ if (
   throw Error("Marcadores Astro ausentes");
 const assets = {};
 for (const file of await readdir(".cache/shell", { recursive: true })) {
-  if (!/\.(css|svg)$/.test(file)) continue;
+  if (!/\.(css|svg)$/.test(file) && file !== "app.js") continue;
   assets["/" + file] = {
     body: await readFile(".cache/shell/" + file, "utf8"),
     type: file.endsWith(".css")
