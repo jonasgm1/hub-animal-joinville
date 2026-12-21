@@ -1,24 +1,17 @@
-/* Hub Animal Joinville · direção "Cobalto vivo" (ver DESIGN.md). */
+/* Hub Animal Joinville · direção "Cidade das Flores" (ver DESIGN.md). */
 @font-face {
-  font-family: "Fraunces";
+  font-family: "Zilla Slab";
   font-style: normal;
   font-weight: 600;
   font-display: swap;
-  src: url("/fonts/fraunces-latin-600-normal.woff2") format("woff2");
+  src: url("/fonts/zilla-slab-latin-600-normal.woff2") format("woff2");
 }
 @font-face {
-  font-family: "Fraunces";
+  font-family: "Zilla Slab";
   font-style: normal;
-  font-weight: 800;
+  font-weight: 700;
   font-display: swap;
-  src: url("/fonts/fraunces-latin-800-normal.woff2") format("woff2");
-}
-@font-face {
-  font-family: "Fraunces";
-  font-style: italic;
-  font-weight: 400;
-  font-display: swap;
-  src: url("/fonts/fraunces-latin-400-italic.woff2") format("woff2");
+  src: url("/fonts/zilla-slab-latin-700-normal.woff2") format("woff2");
 }
 @font-face {
   font-family: "Instrument Sans";
@@ -44,30 +37,36 @@
 
 :root {
   color-scheme: light;
-  --cobalt: #0b2c9b;
-  --deep: #061d6b;
-  --navy: #0d1440;
-  --paper: #f7f1e6;
-  --cream: #f7efe2;
+  accent-color: var(--action);
+  caret-color: var(--action);
+  --brand: #0f5a45;
+  --brand-deep: #0a3f31;
+  --ink: #12352c;
+  --ground: #f5f8f4;
+  --on-dark: #f5f8f4;
   --card: #fff;
-  --sand: #ece3d2;
-  --line: #c9bda6;
-  --ochre: #e08524;
-  --ochre-light: #f2a44b;
-  --rust: #a1250a;
-  --mist: #dbe7ff;
-  --text-2: #2b3268;
-  --text-3: #4a5180;
+  --quiet: #e3ebe4;
+  --line: #a9bbb0;
+  --action: #b81469;
+  --action-dark: #960f55;
+  --lilac: #cfcbff;
+  --lilac-soft: #e8e6ff;
+  --violet: #4a3fa0;
+  --urgent: #b42318;
+  --soft: #dcebe4;
+  --text-2: #31524a;
+  --text-3: #4a675f;
   --green: #1d6b3a;
-  --serif: "Fraunces", Georgia, "Times New Roman", serif;
+  --serif: "Zilla Slab", Rockwell, Georgia, serif;
   --sans: "Instrument Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
-  --focus: var(--cobalt);
+  --focus: var(--brand);
   --radius-lg: 28px;
   --radius: 20px;
-  --shadow: 0 14px 36px rgb(6 29 107 / 0.16);
+  --shadow: 0 14px 36px rgb(12 48 38 / 0.16);
   font: 400 100%/1.55 var(--sans);
-  color: var(--navy);
-  background: var(--paper);
+  font-variant-numeric: lining-nums;
+  color: var(--ink);
+  background: var(--ground);
 }
 *,
 *::before,
@@ -101,7 +100,7 @@ h3 {
   text-wrap: balance;
 }
 h1 {
-  font-weight: 800;
+  font-weight: 700;
   font-size: clamp(2.5rem, 6vw, 5.25rem);
   line-height: 0.96;
   letter-spacing: -0.035em;
@@ -119,28 +118,32 @@ img {
   display: block;
 }
 a {
-  color: var(--cobalt);
+  color: var(--brand);
   text-underline-offset: 0.18em;
 }
 a:hover {
-  color: var(--deep);
+  color: var(--brand-deep);
 }
-/* O ocre não chega a 3:1 no papel: cobalto no claro, ocre claro nas faixas escuras. */
+/* Verde no claro, lilás nas faixas escuras. */
 .alert,
 .band-deep,
 .request-box,
 .footer,
 .skip,
 .nav-cta {
-  --focus: var(--ochre-light);
+  --focus: var(--lilac);
 }
 .triage-panel {
-  --focus: var(--cobalt);
+  --focus: var(--brand);
 }
 :focus-visible {
   outline: 3px solid var(--focus);
   outline-offset: 3px;
   border-radius: 6px;
+}
+::selection {
+  background: var(--violet);
+  color: #fff;
 }
 main:focus {
   outline: none;
@@ -158,15 +161,15 @@ main:focus {
   left: 16px;
   top: -80px;
   z-index: 10;
-  background: var(--navy);
-  color: var(--cream);
+  background: var(--ink);
+  color: var(--on-dark);
   padding: 12px 18px;
   border-radius: 12px;
   font-weight: 700;
 }
 .skip:focus {
   top: 12px;
-  color: var(--cream);
+  color: var(--on-dark);
 }
 .wrap {
   width: 100%;
@@ -184,8 +187,8 @@ main:focus {
 
 /* Faixa de emergência */
 .alert {
-  background: var(--deep);
-  color: var(--cream);
+  background: var(--brand-deep);
+  color: var(--on-dark);
   font-size: 0.9375rem;
 }
 .alert-inner {
@@ -197,10 +200,10 @@ main:focus {
   padding-bottom: 10px;
 }
 .alert strong {
-  color: var(--ochre-light);
+  color: var(--lilac);
 }
 .alert a {
-  color: var(--cream);
+  color: var(--on-dark);
   font-weight: 700;
 }
 .call-bar {
@@ -222,21 +225,21 @@ main:focus {
   align-items: center;
   gap: 12px;
   text-decoration: none;
-  color: var(--navy);
+  color: var(--ink);
   font-family: var(--serif);
-  font-weight: 800;
+  font-weight: 700;
   font-size: 1.375rem;
   letter-spacing: -0.02em;
 }
 .brand:hover {
-  color: var(--navy);
+  color: var(--ink);
 }
 .brand-icon {
   width: 40px;
   height: 40px;
 }
 .brand-city {
-  color: var(--cobalt);
+  color: var(--brand);
 }
 .nav {
   display: flex;
@@ -249,24 +252,24 @@ main:focus {
   padding: 10px 14px;
   border-radius: 999px;
   text-decoration: none;
-  color: var(--navy);
+  color: var(--ink);
   min-height: 44px;
   display: inline-flex;
   align-items: center;
 }
 .nav a:hover,
 .nav a[aria-current="page"] {
-  background: var(--sand);
-  color: var(--navy);
+  background: var(--quiet);
+  color: var(--ink);
 }
 .nav .nav-cta {
-  background: var(--navy);
-  color: var(--cream);
+  background: var(--ink);
+  color: var(--on-dark);
   padding: 10px 20px;
 }
 .nav .nav-cta:hover {
-  background: var(--deep);
-  color: var(--cream);
+  background: var(--brand-deep);
+  color: var(--on-dark);
 }
 
 /* Botões */
@@ -286,31 +289,24 @@ main:focus {
   text-align: center;
 }
 .btn-primary {
-  background: var(--ochre);
-  color: var(--navy);
+  background: var(--action);
+  color: #fff;
 }
 .btn-primary:hover {
-  background: var(--ochre-light);
-  color: var(--navy);
+  background: var(--action-dark);
+  color: #fff;
 }
 .btn-ghost {
-  border-color: var(--navy);
-  color: var(--navy);
+  border-color: var(--ink);
+  color: var(--ink);
   font-weight: 600;
 }
 .btn-ghost:hover {
-  background: var(--navy);
-  color: var(--cream);
+  background: var(--ink);
+  color: var(--on-dark);
 }
 
 /* Rótulos */
-.eyebrow {
-  font-weight: 700;
-  color: var(--rust);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  font-size: 0.875rem;
-}
 .lede {
   font-size: 1.25rem;
   line-height: 1.5;
@@ -326,21 +322,21 @@ main:focus {
   font-size: 0.8125rem;
   font-weight: 700;
   line-height: 1.4;
-  background: var(--mist);
-  color: var(--deep);
+  background: var(--soft);
+  color: var(--brand-deep);
 }
 .badge-auto,
 .badge-soon {
-  background: #fbe3c6;
-  color: #6b3500;
+  background: var(--lilac-soft);
+  color: #3b3190;
 }
 .badge-urgent {
-  background: #fde0d6;
-  color: #7a1c06;
+  background: #fde3e1;
+  color: #8f1d16;
 }
 .badge-check {
-  background: var(--sand);
-  color: #3d3524;
+  background: var(--quiet);
+  color: var(--text-2);
 }
 .badges {
   display: flex;
@@ -355,7 +351,7 @@ main:focus {
   background: var(--card);
   padding: 8px;
   border-radius: 999px;
-  box-shadow: 0 10px 30px rgb(6 29 107 / 0.12);
+  box-shadow: 0 10px 30px rgb(12 48 38 / 0.12);
   max-width: 560px;
 }
 .search-pill label {
@@ -373,7 +369,7 @@ main:focus {
   width: 100%;
   min-height: 44px;
   background: transparent;
-  color: var(--navy);
+  color: var(--ink);
 }
 .search-pill input:focus {
   outline: none;
@@ -390,16 +386,19 @@ main:focus {
   width: 20px;
   height: 20px;
   flex: none;
-  color: var(--cobalt);
+  color: var(--brand);
 }
 
 /* Início */
+.hero-band {
+  background: var(--lilac);
+}
 .hero {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 460px), 1fr));
   gap: 48px;
   align-items: center;
-  padding-top: 24px;
+  padding-top: 56px;
   padding-bottom: 80px;
 }
 .hero-text {
@@ -408,9 +407,8 @@ main:focus {
   gap: 24px;
 }
 .hero h1 em {
-  font-style: italic;
-  font-weight: 400;
-  color: var(--cobalt);
+  font-style: normal;
+  color: var(--brand);
 }
 .hero-figure {
   position: relative;
@@ -432,21 +430,19 @@ main:focus {
   background: var(--card);
   border-radius: var(--radius);
   padding: 16px 20px;
-  color: var(--navy);
+  color: var(--ink);
   text-decoration: none;
   box-shadow: var(--shadow);
   transition: transform 0.22s ease;
 }
 .next-card:hover {
-  color: var(--navy);
+  color: var(--ink);
   transform: translateY(-3px);
 }
 .next-card .when {
   font-size: 0.8125rem;
   font-weight: 700;
-  color: var(--rust);
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
+  color: var(--violet);
 }
 .next-card .where {
   font-size: 0.9375rem;
@@ -466,8 +462,8 @@ main:focus {
   width: 64px;
   height: 64px;
   border-radius: 16px;
-  background: var(--rust);
-  color: var(--cream);
+  background: var(--violet);
+  color: var(--on-dark);
   text-transform: uppercase;
   letter-spacing: 0.08em;
   font-size: 0.8125rem;
@@ -488,18 +484,18 @@ main:focus {
   font-size: 2.5rem;
 }
 .date-block.past {
-  background: var(--sand);
-  color: #3d3524;
+  background: var(--quiet);
+  color: var(--text-2);
 }
 
 /* Faixas azuis e triagem */
 .band {
-  background: var(--cobalt);
-  color: var(--cream);
+  background: var(--brand);
+  color: var(--on-dark);
 }
 .band-deep {
-  background: var(--deep);
-  color: var(--cream);
+  background: var(--brand-deep);
+  color: var(--on-dark);
 }
 .band-inner {
   padding-top: 72px;
@@ -516,12 +512,12 @@ main:focus {
   align-items: end;
 }
 .band-head p {
-  color: var(--mist);
+  color: var(--soft);
   max-width: 44ch;
 }
 .band-deep a,
 .band-head a {
-  color: var(--cream);
+  color: var(--on-dark);
 }
 .chips {
   display: flex;
@@ -536,8 +532,8 @@ main:focus {
   min-height: 48px;
   padding: 12px 22px;
   border-radius: 999px;
-  border: 2px solid rgb(219 231 255 / 0.5);
-  color: var(--cream);
+  border: 2px solid rgb(207 203 255 / 0.5);
+  color: var(--on-dark);
   font-weight: 600;
   text-decoration: none;
   transition:
@@ -545,19 +541,19 @@ main:focus {
     background 0.18s ease;
 }
 .chip:hover {
-  color: var(--cream);
-  background: rgb(219 231 255 / 0.12);
+  color: var(--on-dark);
+  background: rgb(207 203 255 / 0.12);
   transform: translateY(-2px);
 }
 .chip[aria-current="true"] {
-  background: var(--ochre-light);
-  border-color: var(--ochre-light);
-  color: var(--navy);
+  background: var(--lilac);
+  border-color: var(--lilac);
+  color: var(--ink);
   font-weight: 700;
 }
 .triage-panel {
-  background: var(--cream);
-  color: var(--navy);
+  background: var(--on-dark);
+  color: var(--ink);
   border-radius: var(--radius-lg);
   padding: clamp(24px, 4vw, 44px);
   display: grid;
@@ -600,8 +596,8 @@ main:focus {
   width: 32px;
   height: 32px;
   border-radius: 50%;
-  background: var(--cobalt);
-  color: var(--cream);
+  background: var(--brand);
+  color: var(--on-dark);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -660,7 +656,7 @@ main:focus {
   justify-content: space-between;
   gap: 12px;
   font-size: 0.9375rem;
-  border-top: 1px solid var(--sand);
+  border-top: 1px solid var(--quiet);
   padding-top: 10px;
 }
 .sources-box li > :last-child {
@@ -676,7 +672,7 @@ main:focus {
   font-weight: 700;
 }
 .sources-box .fail {
-  color: var(--rust);
+  color: var(--urgent);
   font-weight: 700;
 }
 .event-list {
@@ -709,7 +705,7 @@ main:focus {
   margin: 8px 0 6px;
 }
 .event-card h3 a {
-  color: var(--navy);
+  color: var(--ink);
   text-decoration: none;
 }
 .event-card h3 a::after {
@@ -722,17 +718,13 @@ main:focus {
   color: var(--text-2);
 }
 .empty-card {
-  display: grid;
-  grid-template-columns: 96px minmax(0, 1fr);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
   gap: 20px;
-  align-items: center;
-  border: 2px dashed var(--line);
+  background: var(--card);
   border-radius: 24px;
-  padding: 20px;
-}
-.empty-card .date-block {
-  background: var(--sand);
-  color: var(--text-3);
+  padding: 24px;
 }
 .empty-card p {
   color: var(--text-2);
@@ -744,14 +736,14 @@ main:focus {
   gap: 16px;
   padding: 20px 24px;
   border-radius: 24px;
-  background: var(--navy);
-  color: var(--cream);
+  background: var(--ink);
+  color: var(--on-dark);
   text-decoration: none;
   font-weight: 600;
 }
 .cta-dark:hover {
-  background: var(--deep);
-  color: var(--cream);
+  background: var(--brand-deep);
+  color: var(--on-dark);
 }
 .more {
   font-weight: 700;
@@ -770,14 +762,14 @@ main:focus {
   background: var(--card);
   border-radius: var(--radius-lg);
   overflow: hidden;
-  color: var(--navy);
+  color: var(--ink);
   text-decoration: none;
   transition:
     transform 0.22s ease,
     box-shadow 0.22s ease;
 }
 .card:hover {
-  color: var(--navy);
+  color: var(--ink);
   transform: translateY(-4px);
   box-shadow: var(--shadow);
 }
@@ -805,10 +797,10 @@ main:focus {
   flex-direction: column;
   justify-content: space-between;
   gap: 20px;
-  background: var(--ochre);
+  background: var(--lilac-soft);
   border-radius: var(--radius-lg);
   padding: 32px;
-  color: var(--navy);
+  color: var(--ink);
 }
 .trust-card p {
   font-family: var(--serif);
@@ -821,11 +813,18 @@ main:focus {
   padding-left: 20px;
 }
 .trust-card a {
-  color: var(--navy);
+  color: var(--ink);
   font-weight: 700;
 }
 
 /* Páginas internas */
+.request-box .primary-link {
+  background: var(--lilac);
+  color: var(--ink);
+}
+.request-box .primary-link:hover {
+  background: #fff;
+}
 .page-head {
   display: flex;
   flex-direction: column;
@@ -866,14 +865,14 @@ select {
   font: inherit;
   min-height: 48px;
   padding: 10px 14px;
-  border: 2px solid #8a7f69;
+  border: 2px solid #6f857c;
   border-radius: 14px;
   background: var(--card);
-  color: var(--navy);
+  color: var(--ink);
 }
 input:focus-visible,
 select:focus-visible {
-  border-color: var(--cobalt);
+  border-color: var(--brand);
 }
 form button {
   font: inherit;
@@ -882,12 +881,12 @@ form button {
   padding: 12px 22px;
   border: 0;
   border-radius: 14px;
-  background: var(--ochre);
-  color: var(--navy);
+  background: var(--action);
+  color: #fff;
   cursor: pointer;
 }
 form button:hover {
-  background: var(--ochre-light);
+  background: var(--action-dark);
 }
 .searchbar {
   display: flex;
@@ -917,41 +916,50 @@ form button:hover {
   min-height: 44px;
   padding: 8px 0;
 }
+.group {
+  display: grid;
+  grid-template-columns: minmax(0, 300px) minmax(0, 1fr);
+  gap: 12px 48px;
+  padding-top: 32px;
+  border-top: 2px solid var(--brand);
+}
+.group + .group {
+  margin-top: 56px;
+}
+.group h2 {
+  font-size: clamp(1.625rem, 3vw, 2.125rem);
+}
 .list {
   list-style: none;
   padding: 0;
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr));
-  gap: 16px;
 }
 .row {
   position: relative;
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  background: var(--card);
-  border-radius: 24px;
-  padding: 24px;
-  transition:
-    transform 0.22s ease,
-    box-shadow 0.22s ease;
+  gap: 8px;
+  padding: 22px 0;
+  border-top: 1px solid var(--line);
 }
-.row:hover,
-.row:focus-within {
-  transform: translateY(-3px);
-  box-shadow: var(--shadow);
+.group .row:first-child {
+  border-top: 0;
+  padding-top: 4px;
 }
 .row h3 a {
-  color: var(--navy);
+  color: var(--ink);
   text-decoration: none;
+}
+.row:hover h3 a {
+  color: var(--action);
+  text-decoration: underline;
 }
 .row h3 a::after {
   content: "";
   position: absolute;
   inset: 0;
-  border-radius: 24px;
 }
 .row p {
+  max-width: 70ch;
   color: var(--text-2);
 }
 .row-info {
@@ -1011,11 +1019,11 @@ form button:hover {
   padding: 24px;
 }
 .request-box {
-  background: var(--cobalt);
-  color: var(--cream);
+  background: var(--brand);
+  color: var(--on-dark);
 }
 .request-box p {
-  color: var(--mist);
+  color: var(--soft);
 }
 .primary-link {
   align-self: flex-start;
@@ -1024,14 +1032,14 @@ form button:hover {
   align-items: center;
   padding: 12px 22px;
   border-radius: 16px;
-  background: var(--ochre);
-  color: var(--navy);
+  background: var(--action);
+  color: #fff;
   font-weight: 700;
   text-decoration: none;
 }
 .primary-link:hover {
-  background: var(--ochre-light);
-  color: var(--navy);
+  background: var(--action-dark);
+  color: #fff;
 }
 .fair-sources {
   background: var(--card);
@@ -1086,7 +1094,7 @@ form button:hover {
   font-size: 1.25rem;
 }
 .calendar-head a:hover {
-  background: var(--sand);
+  background: var(--quiet);
 }
 .calendar table {
   width: 100%;
@@ -1111,28 +1119,28 @@ form button:hover {
   border-radius: 12px;
 }
 .calendar .today {
-  background: var(--cobalt);
-  color: var(--cream);
+  background: var(--brand);
+  color: var(--on-dark);
   font-weight: 700;
 }
 .calendar a[aria-current="date"] {
   box-shadow:
     0 0 0 2px var(--card),
-    0 0 0 4px var(--cobalt);
+    0 0 0 4px var(--brand);
 }
 .calendar .has-event {
-  background: var(--rust);
-  color: var(--cream);
+  background: var(--violet);
+  color: var(--on-dark);
   font-weight: 800;
   text-decoration: none;
 }
 .calendar .has-event:hover {
-  color: var(--cream);
-  background: #7d1b06;
+  color: var(--on-dark);
+  background: #352b85;
 }
 .calendar .has-lead {
-  background: #fbe3c6;
-  color: #6b3500;
+  background: var(--lilac-soft);
+  color: #3b3190;
   font-weight: 700;
   text-decoration: none;
 }
@@ -1153,13 +1161,13 @@ form button:hover {
   border-radius: 4px;
   margin-right: 6px;
   vertical-align: -1px;
-  background: var(--rust);
+  background: var(--violet);
 }
 .legend .l-today::before {
-  background: var(--cobalt);
+  background: var(--brand);
 }
 .legend .l-lead::before {
-  background: #f0b77a;
+  background: #a9a2f0;
 }
 .leads {
   list-style: none;
@@ -1184,8 +1192,8 @@ form button:hover {
   padding: 0;
 }
 .how li {
-  background: rgb(219 231 255 / 0.08);
-  border: 1px solid rgb(219 231 255 / 0.25);
+  background: rgb(207 203 255 / 0.08);
+  border: 1px solid rgb(207 203 255 / 0.25);
   border-radius: 22px;
   padding: 22px;
   display: flex;
@@ -1193,13 +1201,13 @@ form button:hover {
   gap: 8px;
 }
 .how strong {
-  color: var(--ochre-light);
+  color: var(--lilac);
 }
 
 /* Rodapé */
 .footer {
-  background: var(--deep);
-  color: var(--mist);
+  background: var(--brand-deep);
+  color: var(--soft);
 }
 .footer-inner {
   padding-top: 48px;
@@ -1213,7 +1221,7 @@ form button:hover {
   font-family: var(--serif);
   font-size: 1.375rem;
   font-weight: 600;
-  color: var(--cream);
+  color: var(--on-dark);
 }
 .footer-note {
   font-size: 0.9375rem;
@@ -1225,10 +1233,10 @@ form button:hover {
   align-items: center;
 }
 .footer a {
-  color: var(--mist);
+  color: var(--soft);
 }
 .footer a:hover {
-  color: var(--cream);
+  color: var(--on-dark);
 }
 
 @media (width < 720px) {
@@ -1291,8 +1299,7 @@ form button:hover {
   .search-pill button {
     padding: 12px 18px;
   }
-  .event-card,
-  .empty-card {
+  .event-card {
     grid-template-columns: 72px minmax(0, 1fr);
     gap: 14px;
     padding: 16px;
@@ -1331,21 +1338,24 @@ form button:hover {
     min-height: 52px;
     padding: 8px 12px;
     border-radius: 18px;
-    background: var(--rust);
-    color: var(--cream);
+    background: var(--action);
+    color: var(--on-dark);
     font-weight: 700;
     text-decoration: none;
     box-shadow: var(--shadow);
   }
   .call-bar:hover {
-    color: var(--cream);
+    color: var(--on-dark);
   }
   .call-bar b {
     white-space: nowrap;
   }
   .call-bar:focus-visible {
-    outline-color: var(--cream);
+    outline-color: var(--on-dark);
     outline-offset: -6px;
+  }
+  .group {
+    grid-template-columns: 1fr;
   }
   .detail dl {
     grid-template-columns: 1fr;
@@ -1365,8 +1375,6 @@ form button:hover {
   }
   .chip:hover,
   .card:hover,
-  .row:hover,
-  .row:focus-within,
   .next-card:hover,
   .event-card:hover,
   .event-card:focus-within {
@@ -1376,20 +1384,22 @@ form button:hover {
 
 /* Links dentro do painel claro da triagem */
 .triage-panel a {
-  color: var(--cobalt);
+  color: var(--brand);
 }
 .triage-panel .btn-primary {
-  color: var(--navy);
+  color: #fff;
 }
 .triage-panel .btn-ghost {
-  color: var(--navy);
+  color: var(--ink);
 }
 .triage-panel .btn-ghost:hover {
-  color: var(--cream);
+  color: var(--on-dark);
 }
 .how li span {
-  color: var(--mist);
+  color: var(--soft);
 }
-.call-bar span {
-  font-size: 1.125rem;
+.icon {
+  width: 20px;
+  height: 20px;
+  flex: none;
 }

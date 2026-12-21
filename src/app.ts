@@ -16,7 +16,7 @@ function html(v: View, url: URL, status = 200) {
     title = esc(v.title + " · Hub Animal Joinville"),
     desc = esc(v.description || v.title);
   const head =
-    `<meta name="description" content="${desc}"><link rel="canonical" href="${canonical}"><meta property="og:locale" content="pt_BR"><meta property="og:type" content="website"><meta property="og:title" content="${title}"><meta property="og:description" content="${desc}"><meta property="og:url" content="${canonical}">` +
+    `<meta name="description" content="${desc}"><link rel="canonical" href="${canonical}"><meta property="og:locale" content="pt_BR"><meta property="og:type" content="website"><meta property="og:title" content="${title}"><meta property="og:description" content="${desc}"><meta property="og:url" content="${canonical}"><meta property="og:image" content="${esc(url.origin)}/plates/compartilhar.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">` +
     (status >= 400 ? '<meta name="robots" content="noindex">' : "") +
     (v.structured
       ? `<script type="application/ld+json">${JSON.stringify(v.structured).replaceAll("<", "\\u003c")}</script>`

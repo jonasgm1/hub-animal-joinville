@@ -1,5 +1,4 @@
 import { listed, raw } from "./db";
-import { monitorSources } from "./collect";
 import {
   esc,
   heading as pageHeading,
@@ -27,6 +26,7 @@ import {
   fairSources,
   hours,
   href,
+  icons,
   lastCheck,
   leadList,
   localDay,
@@ -81,6 +81,25 @@ function serviceList(services: Entry[]) {
     )
     .join("")}</ul>`;
 }
+// Urgência primeiro; uma categoria nova cai no último grupo até ser incluída aqui.
+const serviceGroups: [string, string[]][] = [
+  ["Socorro, denúncia e riscos à saúde", ["Resgate de animais", "Animais silvestres", "Denúncias de maus-tratos", "Zoonoses"]],
+  ["Cuidar do meu animal", ["Castração", "Animais desaparecidos", "Vacinação", "Atendimento veterinário gratuito"]],
+  ["Adotar e ajudar", ["Adoção", "Voluntariado", "Apoio a protetores"]],
+];
+const group = (title: string, list: string) =>
+  `<section class="group"><h2>${esc(title)}</h2>${list}</section>`;
+function groupedServices(services: Entry[]) {
+  const known = serviceGroups.flatMap(([, c]) => c);
+  return [...serviceGroups, ["Outros serviços", []] as [string, string[]]]
+    .map(([title, cats]) => {
+      const found = services
+        .filter((e) => (cats.length ? cats.includes(e.category || "") : !known.includes(e.category || "")))
+        .sort((a, b) => cats.indexOf(a.category || "") - cats.indexOf(b.category || ""));
+      return found.length ? group(title, serviceList(found)) : "";
+    })
+    .join("");
+}
 const submitForm =
   "https://docs.google.com/forms/d/e/1FAIpQLSdeThkDiXmmIJ0nktbtWrwLHUJnzwisaAbtH90OXUxb96C19Q/viewform";
 const eventList = (events: Entry[], today = new Date()) =>
@@ -120,7 +139,7 @@ export function emergency(services: Entry[], at = new Date()) {
       : "",
   ];
   return `<aside class="alert" aria-label="Animal de rua ferido"><div class="wrap alert-inner"><strong>Animal de rua ferido?</strong>${parts.join("")}</div></aside>
-  <a class="call-bar" href="${esc(telHref(now))}"><span aria-hidden="true">☎</span> Socorro animal: <b>${esc(now)}</b></a>`;
+  <a class="call-bar" href="${esc(telHref(now))}">${icons.phone} Socorro animal: <b>${esc(now)}</b></a>`;
 }
 
 interface Triage {
@@ -177,13 +196,12 @@ function triagePanel(t: Triage, e: Entry, orgs: Entry[], open: boolean) {
 
 const searchIcon = `<svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>`;
 
-async function home(db: D1Database, query: URLSearchParams): Promise<PublicView> {
-  const [services, orgs, events, checked, runs] = await Promise.all([
+async function home(db: D1Database, query: URLSearchParams, origin: string): Promise<PublicView> {
+  const [services, orgs, events, checked] = await Promise.all([
     listed(db, "services"),
     listed(db, "organizations"),
     listed(db, "events"),
     lastCheck(db),
-    sourceRuns(db),
   ]);
   const today = new Date();
   const upcoming = events.filter((e) => Date.parse(e.end!) > +today);
@@ -204,16 +222,21 @@ async function home(db: D1Database, query: URLSearchParams): Promise<PublicView>
         <span class="when">Próxima feira · ${esc(countdown(next.start!, today))}</span>
         <strong>${esc(next.title)}</strong>
         <span class="where">${esc([hours(next.start!, next.end), placeName(next)].filter(Boolean).join(" · "))}</span></span></a>`
-    : `<a class="next-card" href="/agenda"><span><span class="when">Agenda</span><strong>Nenhuma feira confirmada agora</strong><span class="where">Veja onde procurar mais feiras</span></span></a>`;
-  const later = localDay(new Date(+today + 7 * 86400000));
+    : "";
   return {
     wide: true,
-    title: "Proteção animal em Joinville",
+    title: "Proteção animal em Joinville: resgate, castração e adoção",
+    structured: {
+      "@context": "https://schema.org",
+      "@type": "WebSite",
+      name: "Hub Animal Joinville",
+      url: origin + "/",
+      inLanguage: "pt-BR",
+    },
     description:
       "Encontre serviços de proteção animal, contatos oficiais, feiras de adoção e organizações de Joinville, Santa Catarina.",
-    body: `<section class="wrap hero" aria-labelledby="titulo">
+    body: `<div class="hero-band"><section class="wrap hero" aria-labelledby="titulo">
       <div class="hero-text">
-        <p class="eyebrow">Joinville · Santa Catarina</p>
         <h1 id="titulo">Ajuda para animais <em>em Joinville</em></h1>
         <p class="lede">Contatos oficiais, castração gratuita, adoção e as próximas feiras, com a fonte de cada informação.</p>
         <form class="search-pill" action="/servicos" role="search">
@@ -225,7 +248,7 @@ async function home(db: D1Database, query: URLSearchParams): Promise<PublicView>
         <img src="/plates/joinville-depois-da-chuva.webp" alt="Um cachorro caramelo e um gato malhado numa varanda depois da chuva, entre hibiscos." width="1152" height="768" fetchpriority="high">
         ${nextCard}
       </div>
-    </section>
+    </section></div>
     ${
       options.length
         ? `<section class="band-deep" id="triagem" aria-labelledby="triagem-titulo"><div class="wrap band-inner">
@@ -243,18 +266,15 @@ async function home(db: D1Database, query: URLSearchParams): Promise<PublicView>
     }
     <section class="wrap split" aria-labelledby="feiras">
       <div class="stack">
-        <p class="eyebrow">Agenda automática</p>
         <h2 id="feiras">Próximas feiras de adoção</h2>
         <p class="lede">Toda manhã o site lê as fontes oficiais. O que traz dia, horário e local entra na agenda com o link da publicação.</p>
-        ${sourcesBox(runs)}
         ${checked}
       </div>
       <div class="stack-tight">
-        <p class="event-reminder">${esc(eventReminder)}</p>
         ${
           fairs.length
-            ? eventList(fairs.slice(0, 3), today)
-            : `<div class="empty-card">${dateBlock(later + "T15:00:00Z", true, true)}<p>Nenhuma feira confirmada para as próximas datas. A busca roda de novo amanhã cedo.</p></div>`
+            ? `<p class="event-reminder">${esc(eventReminder)}</p>` + eventList(fairs.slice(0, 3), today)
+            : `<div class="empty-card"><p>Nenhuma feira confirmada por enquanto. Você também pode conhecer os cães e gatos acolhidos pelo CBEA e pedir a adoção pelo Joinville Fácil.</p>${adopt ? `<a class="btn btn-primary" href="${href("services", adopt)}">Ver como adotar no CBEA</a>` : ""}</div>`
         }
         <a class="more" href="/agenda">Ver a agenda completa</a>
         ${submitLink}
@@ -264,7 +284,7 @@ async function home(db: D1Database, query: URLSearchParams): Promise<PublicView>
       ${adopt ? `<a class="card" href="${href("services", adopt)}"><img src="/plates/feira-ilustrada.webp" alt="" width="498" height="498" loading="lazy"><span class="card-body"><strong>Adotar</strong><span>Conheça cães e gatos do CBEA na feira virtual ou numa feira de adoção.</span></span></a>` : ""}
       ${foster ? `<a class="card" href="${href("services", foster)}"><img src="/plates/atendimento-ilustrado.webp" alt="" width="498" height="498" loading="lazy"><span class="card-body"><strong>Ajudar sem adotar</strong><span>Ofereça lar temporário para um animal acolhido pelo CBEA.</span></span></a>` : ""}
       <div class="trust-card">
-        <p>${services.length} serviços, ${orgs.length} organizações e ${upcoming.length} ${upcoming.length === 1 ? "evento" : "eventos"} na agenda, cada um com a fonte.</p>
+        <p>${services.length} serviços e ${orgs.length} organizações, cada um com a fonte.</p>
         <ul><li>Toda ficha mostra a publicação original e a data da conferência.</li><li>Site independente, sem cadastro e sem cookies próprios.</li></ul>
         <a href="/sobre">Como o site funciona</a>
       </div>
@@ -290,11 +310,11 @@ async function servicesView(
       ? all.find((e) => e.slug === relatedSlug)
       : undefined;
   return {
-    title: "Diretório de serviços",
+    title: "Serviços para animais em Joinville",
     description:
-      "Busque por necessidade, público, espécie ou condição de acesso em Joinville.",
+      "Resgate, castração gratuita, microchipagem, denúncia de maus-tratos e adoção em Joinville: quem atende, quem pode pedir e o contato oficial.",
     body: `
-    ${pageHeading("Diretório de serviços", "Confira os critérios e o canal de solicitação de cada atendimento em Joinville.")}
+    ${pageHeading("Serviços para animais em Joinville", "Confira os critérios e o canal de solicitação de cada atendimento.")}
     <form action="/servicos" role="search"><div class="searchbar"><label>Palavra-chave<input type="search" name="q" value="${esc(query.get("q") || "")}" placeholder="Serviço ou necessidade" maxlength="200"></label><button>Buscar</button></div>
     <details class="filter-box"${["categoria", "especie", "acesso", "publico"].some((k) => query.get(k)) ? " open" : ""}><summary>Filtrar por categoria, espécie ou público</summary><div class="filters">${menu("Categoria", "categoria", choices(categories), query)}${menu("Espécie", "especie", choices(unique(all.flatMap((e) => e.species || []))), query)}
     ${menu("Condição de acesso", "acesso", Object.entries(costs), query)}${menu("Público", "publico", choices(unique(all.map((e) => e.audience || ""))), query)}
@@ -310,7 +330,9 @@ async function servicesView(
               : entries.length + " serviços encontrados",
           ) +
           (entries.length
-            ? serviceList(entries)
+            ? entries.length === all.length
+              ? groupedServices(entries)
+              : serviceList(entries)
             : empty(
                 "Nenhum serviço corresponde a esta seleção. Tente outra palavra ou remova um filtro.",
               ))
@@ -367,7 +389,7 @@ function calendar(
   ];
   const sep = base.includes("?") ? "&" : "?";
   return `<section class="calendar" aria-labelledby="mes">
-    <div class="calendar-head"><a href="${esc(base + sep + "mes=" + shift(-1) + "#mes")}" aria-label="Mês anterior">‹</a><h2 id="mes">${esc(monthName.format(first))}</h2><a href="${esc(base + sep + "mes=" + shift(1) + "#mes")}" aria-label="Próximo mês">›</a></div>
+    <div class="calendar-head"><a href="${esc(base + sep + "mes=" + shift(-1) + "#mes")}" aria-label="Mês anterior">${icons.previous}</a><h2 id="mes">${esc(monthName.format(first))}</h2><a href="${esc(base + sep + "mes=" + shift(1) + "#mes")}" aria-label="Próximo mês">${icons.next}</a></div>
     <table><thead><tr>${week.map(([s, l]) => `<th scope="col"><abbr title="${l}">${s}</abbr></th>`).join("")}</tr></thead><tbody>${rows.join("")}</tbody></table>
     <ul class="legend"><li>Dia com evento</li>${leads.length ? '<li class="l-lead">Data a confirmar</li>' : ""}<li class="l-today">Hoje</li></ul>
   </section>`;
@@ -403,11 +425,12 @@ async function agendaView(
     ? query.get("mes")!
     : today.slice(0, 7);
   const base = type ? "/agenda?tipo=" + encodeURIComponent(type) : "/agenda";
-  const sources = monitorSources.map((s) => link(s.url, s.title)).join(", ");
-  const leads = await openLeads(db);
+  const [leads, runs] = await Promise.all([openLeads(db), sourceRuns(db)]);
   return {
     wide: true,
-    title,
+    title: "Feiras de adoção e campanhas em Joinville",
+    description:
+      "Próximas feiras de adoção, mutirões e campanhas para animais em Joinville, com data, horário, local e link da publicação original.",
     body: `<div class="wrap page">${pageHeading(title, lead)}
     <div class="agenda-grid">
       ${calendar(events, leads, month, base, today)}
@@ -422,13 +445,14 @@ async function agendaView(
             : ""
         }
         ${fairSources()}
+        ${sourcesBox(runs)}
         ${submitLink}
       </section>
     </div></div>
     <section class="band-deep" aria-labelledby="como"><div class="wrap band-inner">
       <div class="band-head"><h2 id="como">Como a agenda se atualiza sozinha</h2><p>Sem planilha manual: uma rotina lê as fontes toda manhã e guarda o que encontrou.</p></div>
       <ol class="how">
-        <li><strong>Toda manhã, às 06h17</strong><span>A rotina lê ${sources}.</span></li>
+        <li><strong>Toda manhã, às 06h17</strong><span>A rotina lê notícias da Prefeitura, sites de shoppings e o Adotar.com.br. A lista completa está na caixa de fontes, acima.</span></li>
         <li><strong>Só entra o que está completo</strong><span>Um evento é publicado quando a fonte oficial traz dia, horário e endereço. Datas incompletas aparecem como “a confirmar”.</span></li>
         <li><strong>Cada evento leva a fonte</strong><span>A página do evento mostra o link da publicação original e quando ela foi lida.</span></li>
         <li><strong>Organizadores também enviam</strong><span>Quem organiza uma feira pode ${link("/divulgar", "divulgar pelo formulário")}. A equipe confere antes de publicar.</span></li>
@@ -439,11 +463,19 @@ async function agendaView(
 
 async function organizationsView(db: D1Database): Promise<PublicView> {
   const entries = await listed(db, "organizations");
+  const isPublic = (e: Entry) => (e.area || "").startsWith("Órgão");
+  const rows = (items: Entry[]) =>
+    `<ul class="list">${items.map((e) => `<li class="row"><h3>${link(href("organizations", e), e.title)}</h3><p>${esc(e.description)}</p>${e.area ? `<p class="meta">${esc(e.area)}</p>` : ""}</li>`).join("")}</ul>`;
+  const groups: [string, Entry[]][] = [
+    ["ONGs e grupos voluntários", entries.filter((e) => !isPublic(e))],
+    ["Órgãos públicos", entries.filter(isPublic)],
+  ];
   return {
-    title: "Diretório de organizações",
+    title: "ONGs e órgãos de proteção animal em Joinville",
+    description:
+      "ONGs, grupos voluntários e órgãos públicos que cuidam de animais em Joinville, com contatos, serviços e fonte de cada informação.",
     body: `${pageHeading("Organizações", "ONGs, grupos voluntários e órgãos públicos que atuam na proteção animal em Joinville.")}
-    <section>${sectionHeading(entries.length === 1 ? "1 organização" : entries.length + " organizações")}
-    ${entries.length ? `<ul class="list">${entries.map((e) => `<li class="row"><h3>${link(href("organizations", e), e.title)}</h3><p>${esc(e.description)}</p>${e.area ? `<p class="meta">${esc(e.area)}</p>` : ""}</li>`).join("")}</ul>` : empty("Nenhuma organização verificada até o momento.")}</section>`,
+    <div>${entries.length ? groups.map(([title, items]) => (items.length ? group(title, rows(items)) : "")).join("") : empty("Nenhuma organização verificada até o momento.")}</div>`,
   };
 }
 
@@ -522,7 +554,7 @@ async function detail(
   let body = `<nav class="crumb" aria-label="Caminho da página">${link("/", "Início")} / ${link("/" + paths[t], sectionNames[t])}</nav>
     <article class="detail"><header class="page-head"><h1>${esc(e.title)}</h1><p>${esc(e.description)}</p><p class="row-info">${tag(e.category || e.type || e.area || sectionNames[t])}${t === "services" ? tag(costs[e.cost || ""]) : ""}</p></header>`;
   const page: PublicView = {
-    title: e.title,
+    title: /joinville/i.test(e.title) ? e.title : e.title + " em Joinville",
     description: e.description,
     body: "",
   };
@@ -609,7 +641,7 @@ export async function publicView(
 
 async function route(env: Env, url: URL): Promise<PublicView | null> {
   const path = url.pathname.replace(/\/$/, "") || "/";
-  if (path === "/") return home(env.DB, url.searchParams);
+  if (path === "/") return home(env.DB, url.searchParams, url.origin);
   if (path === "/servicos") return servicesView(env.DB, url.searchParams);
   if (path === "/agenda" || path === "/agenda/arquivo")
     return agendaView(env.DB, url.searchParams, path.endsWith("/arquivo"));

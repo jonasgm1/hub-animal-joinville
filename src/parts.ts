@@ -87,11 +87,20 @@ export function publicContact(value: string) {
   return phoneMarkup(value);
 }
 
+const icon = (d: string) =>
+  `<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
+export const icons = {
+  phone: icon("M5 3h4l2 5-2.5 1.5a11 11 0 0 0 6 6L16 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 5a2 2 0 0 1 2-2Z"),
+  arrow: icon("M5 12h14m-6-6 6 6-6 6"),
+  previous: icon("m15 5-7 7 7 7"),
+  next: icon("m9 5 7 7-7 7"),
+};
+
 export const eventReminder =
   "Antes de sair, confirme data, horário e local na página do evento ou diretamente com a ONG ou organização responsável.";
-export const submitLink = `<a class="cta-dark" href="/divulgar"><span>Organiza uma feira em Joinville? Divulgue aqui</span><span aria-hidden="true">→</span></a>`;
+export const submitLink = `<a class="cta-dark" href="/divulgar"><span>Organiza uma feira em Joinville? Divulgue aqui</span>${icons.arrow}</a>`;
 
-/** Rust date stamp: day and month (and weekday in the large version). */
+/** Violet date stamp: day and month (and weekday in the large version). */
 export function dateBlock(iso: string, big = false, past = false) {
   const d = new Date(iso);
   const extra = big
@@ -171,7 +180,7 @@ export function sourcesBox(runs: SourceRun[]) {
         ? `<span class="fail">falhou</span>`
         : `<span>aguardando</span>`;
   return `<details class="sources-box"><summary>${last ? `Fontes lidas em <time datetime="${esc(last)}">${esc(dateLabel(last, true))}</time>` : "Fontes da coleta automática"}</summary>
-    <ul>${runs.map((r) => `<li><span>${esc(r.title)}</span>${state(r)}</li>`).join("")}</ul></details>`;
+    <ul>${runs.map((r) => `<li><span>${link(r.url, r.title)}</span>${state(r)}</li>`).join("")}</ul></details>`;
 }
 
 export function fairSources() {

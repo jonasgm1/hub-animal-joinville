@@ -194,6 +194,9 @@ describe("Coleta automática", () => {
     expect(await (await call("/agenda")).text()).toContain(
       "CBEA promove feira de adoção de teste",
     );
+    const home = await (await call("/")).text();
+    expect(home).toContain("confirme data, horário e local na página do evento");
+    expect(home).toContain("date-block");
     const detail = await (await call("/agenda/" + found[0].slug)).text();
     expect(detail).toContain("Coletado automaticamente");
     expect(detail).toContain(article);
@@ -215,11 +218,10 @@ it("orienta a confirmação na agenda e na ficha e disponibiliza fontes compleme
   const { call } = setup();
   const home = await (await call("/")).text();
   const agenda = await (await call("/agenda")).text();
-  for (const html of [home, agenda]) {
-    expect(html).toContain(
-      "confirme data, horário e local na página do evento",
-    );
-  }
+  expect(agenda).toContain("confirme data, horário e local na página do evento");
+  // Sem feira marcada, a home não mostra data nenhuma nem pede para confirmar um evento.
+  expect(home).toContain("Nenhuma feira confirmada por enquanto");
+  expect(home).not.toContain("date-block");
   expect(agenda).toContain("Onde procurar mais feiras");
   expect(agenda).toContain("https://abrigoanimal.org.br/");
 });
@@ -395,4 +397,14 @@ it("escolhe o número de socorro pelo horário de Joinville", async () => {
   const sundayNight = new Date("2026-12-20T02:00:00Z"); // sábado, 23h em Joinville
   expect(emergency(services, weekdayNoon)).toContain('class="call-bar" href="tel:+554734250827"');
   expect(emergency(services, sundayNight)).toContain('class="call-bar" href="tel:+554734173554"');
+});
+
+it("agrupa os serviços por urgência e mantém todos na lista", async () => {
+  const { db, call } = setup();
+  const html = await (await call("/servicos")).text();
+  for (const e of await listed(db, "services"))
+    expect(html.split(`href="/servicos/${e.slug}">${e.title}`).length, e.slug).toBe(2);
+  expect(html.indexOf("Socorro, denúncia")).toBeLessThan(html.indexOf("Cuidar do meu animal"));
+  expect(html).not.toContain("Outros serviços");
+  expect(await (await call("/servicos?q=castracao")).text()).not.toContain("Cuidar do meu animal");
 });
