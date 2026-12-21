@@ -72,6 +72,16 @@ Regras conferidas em 15/12/2026:
   `/painel/`; os termos reservam marca, fotos e arquivos, que não copiamos.
 - NSC Total: fora da coleta, porque o robots.txt bloqueia a busca (`/?s=` e `/search/`).
 
+Conferência das páginas reais em 21/12/2026 (fixtures em `tests/fixtures/`):
+
+- Mueller: o formato lido confere. O calendário de 2026 terminou em 19/12.
+- Garten: a lista tem 1 MB e é lida só até 700 KiB, com as publicações novas no
+  começo. "Publicado em" não é confiável: publicações de 2024 e 2025 aparecem com
+  16/12/2026. Por isso a data só vale com ano, ou com dia da semana que confira
+  com o calendário ("sábado, dia 9 de janeiro").
+- Adotar.com.br: a lista abre com feiras do Brasil todo; só seguimos os cartões que
+  citam Joinville. O dia vem do `startDate` da página.
+
 O calendário do Mueller indica horário de início e não autoriza inferir término.
 A virada de ano requer cadastrar a nova publicação quando o shopping divulgá-la.
 O [Abrigo Animal](https://abrigoanimal.org.br/) e a [FRADA](https://frada.com.br/)

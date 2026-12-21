@@ -222,6 +222,13 @@ describe("Rascunhos de eventos a partir das notícias", () => {
   });
 });
 
+const site = (pages: Record<string, string>, detail = "") =>
+  vi.fn(async (url: string) =>
+    url.endsWith("/robots.txt")
+      ? new Response("User-agent: *\nAllow: /\n", { headers: { "content-type": "text/plain" } })
+      : html(pages[url] ?? detail),
+  );
+
 describe("Datas a confirmar (shoppings e listas)", () => {
   it("lê o calendário do shopping e atribui cada data ao grupo citado antes dela", async () => {
     const { calendarLeads } = await import("../src/collect");
@@ -272,12 +279,58 @@ describe("Datas a confirmar (shoppings e listas)", () => {
           `<main><a href="${detail}">Feira de adoção</a><a href="/detalhes-fique-por-dentro/liquida-verao/">Liquida</a><a href="https://outro.example/detalhes-fique-por-dentro/feira-adocao/">x</a></main>`,
         );
       if (url === detail)
-        return html(`<main><h1>Feira de adoção com Patinhas</h1><p>Publicado em 10/12/2099</p><p>Feira de adoção em Joinville no dia 19/12.</p></main>`);
+        return html(`<main><h1>Feira de adoção com Patinhas</h1><p>Publicado em 10/12/2099</p><p>Feira de adoção em Joinville no sábado, 19/12.</p></main>`);
       throw Error("Solicitação inesperada: " + url);
     });
     const found = await observe(garten, fetcher);
     expect(fetcher).toHaveBeenCalledTimes(3);
     expect(found).toHaveLength(1);
     expect(found[0].leads?.[0].day).toBe("2099-12-19");
+  });
+  it("lê o HTML real do calendário do Mueller, inclusive depois da última data do ano", async () => {
+    const { calendarLeads } = await import("../src/collect");
+    const calendar = monitorSources.find((s) => s.kind === "calendar")!;
+    const [seen] = await observe(calendar, site({ [calendar.url]: fixture("mueller-calendario.html") }));
+    const days = (today: string) =>
+      calendarLeads(seen.context, calendar.url, today).map((l) => l.day + " " + l.title);
+    expect(days("2026-01-01")).toHaveLength(23);
+    expect(days("2026-12-01")).toEqual([
+      "2026-12-12 Feira de adoção: Patinhas Carentes",
+      "2026-12-19 Feira de adoção: Turma do Gatil",
+    ]);
+    expect(days("2026-12-21")).toEqual([]);
+  });
+  it("lê a lista do Garten acima do limite e não gasta as vagas com 'programação' e 'exposição'", async () => {
+    const garten = monitorSources.find((s) => s.url.includes("garten"))!;
+    const network = site({
+      [garten.url]: fixture("garten-lista.html") + " ".repeat(800 * 1024),
+    }, fixture("garten-feira-antiga.html"));
+    // A página diz "Publicado em 16/12/2026", mas anuncia "sábado, dia 13 de julho" (de 2024).
+    expect(await observe(garten, network)).toEqual([]);
+    const read = network.mock.calls.slice(2).map(([url]) => url);
+    expect(read[0]).toContain("feira-para-adocao-de-caes");
+    expect(read.join()).toContain("feirinha-de-adocao-pet");
+    expect(read.join()).not.toMatch(/exposicao|programacao|edicao/);
+  });
+  it("não transforma 'neste sábado' de publicação antiga em data futura", async () => {
+    const { listingPage } = await import("../src/collect");
+    const url = "https://www.gartenshopping.com.br/detalhes-fique-por-dentro/x/";
+    const old = fixture("garten-feira-antiga.html");
+    expect(listingPage(old, url, "2026-12-17T12:00:00.000Z")).toBeUndefined();
+    const next = old.replaceAll("13 de julho", "9 de janeiro");
+    expect(listingPage(next, url, "2026-12-17T12:00:00.000Z")?.leads?.[0].day).toBe("2027-01-09");
+  });
+  it("no Adotar, segue só os anúncios de Joinville e usa a data estruturada", async () => {
+    const { listingPage } = await import("../src/collect");
+    const adotar = monitorSources.find((s) => s.url.includes("adotar"))!;
+    const page = fixture("adotar-feira.html");
+    const network = site({ [adotar.url]: fixture("adotar-lista.html") }, page);
+    await observe(adotar, network);
+    const read = network.mock.calls.slice(2).map(([url]) => url);
+    expect(read.length).toBeGreaterThan(0);
+    for (const url of read) expect(url).toContain("joinville");
+    const url = "https://adotar.com.br/feira-adocao/x";
+    expect(listingPage(page, url, "2026-12-11T22:00:00.000Z")?.leads?.[0].day).toBe("2026-12-12");
+    expect(listingPage(page, url, "2026-12-21T09:17:00.000Z")).toBeUndefined();
   });
 });
