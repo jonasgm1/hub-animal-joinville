@@ -177,8 +177,8 @@ function fairLinks(html: string) {
     listings++;
     const title = fold(text(label));
     if (
-      /\b(feira|feirinha|mutirao|campanha|petfolia|vacinacao)\b/.test(title) &&
-      /\b(adocao|cbea|animais|animal|caes|gatos|castracao|pets)\b/.test(title)
+      /\b(feiras?|feirinhas?|mutirao|mutiroes|campanhas?|petfolia|vacinacao)\b/.test(title) &&
+      /\b(adocao|cbea|animais|animal|caes|gatos|cachorros|filhotes|castracao|pets?)\b/.test(title)
     )
       urls.add(url.href);
   }
@@ -242,6 +242,20 @@ export function announcedDay(body: string, published: string) {
         : d.getUTCDay() === weekdays.indexOf(name),
     );
   }
+  // "sábado (22/8)" or "sábado (22)" without "neste"/"próximo"; the weekday must match.
+  const loose = new RegExp(
+    String.raw`\b(${weekdays.join("|")})(?:-feira)?,?\s*\((\d{1,2})(?:/(\d{1,2}))?\)`,
+  ).exec(t);
+  if (loose) {
+    const [, name, day, month] = loose;
+    return scan(
+      62,
+      (d) =>
+        d.getUTCDate() === +day &&
+        (!month || d.getUTCMonth() + 1 === +month) &&
+        d.getUTCDay() === weekdays.indexOf(name),
+    );
+  }
   const numeric = /\b(\d{1,2})\/(\d{1,2})\b/.exec(t);
   const spelled = new RegExp(
     String.raw`\b(\d{1,2})o? de (${months.join("|")})\b`,
@@ -283,6 +297,8 @@ function weekdayDate(body: string, published: string) {
   }
 }
 
+const calledOff = /\b(?:cancelad|adiad|suspens|transferid)[oa]s?\b/;
+
 // An automatic event, only when the day, the hours and an address-like place are all stated.
 export function draftEvent(
   title: string,
@@ -292,17 +308,32 @@ export function draftEvent(
 ): Entry | undefined {
   const day = announcedDay(body, published);
   const t = fold(body);
-  const hours =
-    /\bdas?\s+(\d{1,2})h(\d{2})?\s*(?:as|a|ate)\s+(\d{1,2})h(\d{2})?/.exec(t);
+  // Cancelled, postponed or "se chover, será adiada": a person has to read it first.
+  if (calledOff.test(fold(title) + " " + t)) return undefined;
+  // "das 9h às 13h", "das 9 às 13h", "das 9h30min às 13 horas", "das 9:00 às 13:00".
+  const unit = String.raw`(?:\s?h(?:oras?\b|(\d{2})(?:min)?)?|:(\d{2}))`;
+  const found = new RegExp(
+    String.raw`\b(?:das?|entre)\s+(\d{1,2})${unit}?\s*(?:as|a|ate|e)\s+(\d{1,2})${unit}`,
+  ).exec(t);
+  const hours = found && {
+    index: found.index,
+    from: [found[1], found[2] || found[3] || 0],
+    to: [found[4], found[5] || found[6] || 0],
+  };
+  const address =
+    /\b(?:no|na|nos|nas)\s+([^.;:]{3,160}?\((?:rua|r\.|avenida|av\.|rodovia|estrada|praça|praca|travessa|servidão)\s[^)]{2,120}\))/iu;
+  const at = hours?.index ?? 0;
+  // The address may also come right before the hours; then keep what follows the last "no/na".
   const place =
-    /\b(?:no|na|nos|nas)\s+([^.;:]{3,160}?\((?:rua|r\.|avenida|av\.|rodovia|estrada|praça|praca|travessa|servidão)\s[^)]{2,120}\))/iu.exec(
-      body.slice(hours?.index ?? 0),
-    );
+    address.exec(body.slice(at)) ??
+    address
+      .exec(body.slice(Math.max(0, at - 200), at))
+      ?.map((s) => s.replace(/^.*\s(?:no|na|nos|nas)\s+(?=[^(]*\([^)]*\)$)/iu, ""));
   if (!day || !hours || !place) return undefined;
   let start, end;
   try {
-    start = localUTC(day + "T" + pad(hours[1]) + ":" + pad(hours[2] || 0));
-    end = localUTC(day + "T" + pad(hours[3]) + ":" + pad(hours[4] || 0));
+    start = localUTC(day + "T" + pad(hours.from[0]) + ":" + pad(hours.from[1]));
+    end = localUTC(day + "T" + pad(hours.to[0]) + ":" + pad(hours.to[1]));
   } catch {
     return undefined;
   }
@@ -433,6 +464,7 @@ export function listingPage(
   const topic = fold(title + " " + body);
   if (!title || !/\bjoinville\b/.test(topic) || !/\badocao\b/.test(topic))
     return undefined;
+  const street = /"streetAddress":\s*"([^",]{3,80})/.exec(html)?.[1];
   const start = /"startDate":\s*"(\d{4}-\d{2}-\d{2})/.exec(html)?.[1];
   const full = /\b(\d{1,2})\/(\d{1,2})\/(\d{4})\b/.exec(body);
   const day =
@@ -445,7 +477,7 @@ export function listingPage(
     url,
     context: [title.slice(0, 240), "Data encontrada: " + day].join("\n"),
     published,
-    leads: [{ day, title: title.slice(0, 160), url, place: rule.place }],
+    leads: [{ day, title: title.slice(0, 160), url, place: rule.place ?? street }],
   };
 }
 
@@ -518,11 +550,18 @@ async function describe(
       ? new Date(stamp).toISOString()
       : undefined;
   if (published) fields.splice(1, 0, "Publicada em: " + published.slice(0, 10));
+  const draft = published ? draftEvent(title, body, url, published) : undefined;
+  // A date without hours or address still helps: it goes to the agenda as "a confirmar".
+  const day =
+    published && !draft && !calledOff.test(fold(title))
+      ? announcedDay(body, published)
+      : undefined;
   return {
     url,
     context: fields.join("\n"),
     published,
-    draft: published ? draftEvent(title, body, url, published) : undefined,
+    draft,
+    leads: day ? [{ day, title: title.slice(0, 160), url }] : undefined,
   };
 }
 

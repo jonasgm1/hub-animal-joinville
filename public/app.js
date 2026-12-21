@@ -1,6 +1,12 @@
 // Melhoria progressiva: o site funciona sem este arquivo.
 // Troca o painel da triagem no início sem recarregar a página.
 (() => {
+  // No celular o menu rola na horizontal: traz a página atual para a parte visível.
+  const nav = document.querySelector(".nav");
+  const current = nav?.querySelector('[aria-current="page"]');
+  if (current)
+    nav.scrollLeft =
+      current.offsetLeft - (nav.clientWidth - current.offsetWidth) / 2;
   const chips = document.querySelectorAll("a.chip[data-ajuda]");
   const notice = document.getElementById("triagem-aviso");
   if (!chips.length) return;

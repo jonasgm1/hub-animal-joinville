@@ -1,6 +1,6 @@
 import { monitorSources, observe } from "./collect";
 import { insert, source } from "./db";
-import { now } from "./model";
+import { fingerprint, now } from "./model";
 export async function digest(text: string) {
   return Array.from(
     new Uint8Array(
@@ -49,7 +49,7 @@ export async function maintenance(
         let fresh = 0;
         // Leads are a snapshot: whatever the source lists today replaces what it listed before.
         const leads = candidates.flatMap((c) => c.leads ?? []);
-        if (s.kind === "calendar" || s.kind === "listing") {
+        if (s.kind !== "service") {
           stmts.push(db.prepare("DELETE FROM leads WHERE source_id=?").bind(s.url));
           for (const l of leads)
             stmts.push(
@@ -70,6 +70,25 @@ export async function maintenance(
             .first<{ digest: string }>();
           if (prior?.digest === hash) continue;
           const draft = c.draft && c.draft.end! > now() ? c.draft : undefined;
+          // The news changed: drop what it had published before under another day or title.
+          if (prior && s.kind === "events")
+            stmts.push(
+              db
+                .prepare(
+                  "UPDATE events SET status='archived',actor='coleta-substituida',revision=revision+1,updated_at=? WHERE source_id=? AND actor='coleta-automatica' AND status='published' AND slug<>?",
+                )
+                .bind(now(), c.url, draft?.slug ?? ""),
+            );
+          if (prior && draft) {
+            const e = { ...draft, verifiedAt: now().slice(0, 10) };
+            stmts.push(
+              db
+                .prepare(
+                  "UPDATE OR IGNORE events SET data=?,identity=?,ends_at=?,revision=revision+1,updated_at=? WHERE slug=? AND actor='coleta-automatica' AND status='published'",
+                )
+                .bind(JSON.stringify(e), fingerprint(e), e.end!, now(), e.slug),
+            );
+          }
           // Published without review, flagged as automatic; the page links the original news.
           if (draft)
             stmts.push(

@@ -120,7 +120,7 @@ export function emergency(services: Entry[], at = new Date()) {
       : "",
   ];
   return `<aside class="alert" aria-label="Animal de rua ferido"><div class="wrap alert-inner"><strong>Animal de rua ferido?</strong>${parts.join("")}</div></aside>
-  <a class="call-bar" href="${esc(telHref(now))}"><span aria-hidden="true">☎</span> Socorro animal agora: ${esc(now)}</a>`;
+  <a class="call-bar" href="${esc(telHref(now))}"><span aria-hidden="true">☎</span> Socorro animal: <b>${esc(now)}</b></a>`;
 }
 
 interface Triage {
@@ -217,7 +217,7 @@ async function home(db: D1Database, query: URLSearchParams): Promise<PublicView>
         <h1 id="titulo">Ajuda para animais <em>em Joinville</em></h1>
         <p class="lede">Contatos oficiais, castração gratuita, adoção e as próximas feiras, com a fonte de cada informação.</p>
         <form class="search-pill" action="/servicos" role="search">
-          <label>${searchIcon}<span class="sr-only">Buscar serviços</span><input type="search" name="q" placeholder="Castração, resgate, adoção…" maxlength="200"></label>
+          <label>${searchIcon}<span class="sr-only">Buscar serviços</span><input type="search" name="q" placeholder="Ex.: castração" maxlength="200"></label>
           <button>Buscar</button>
         </form>
       </div>
@@ -296,9 +296,9 @@ async function servicesView(
     body: `
     ${pageHeading("Diretório de serviços", "Confira os critérios e o canal de solicitação de cada atendimento em Joinville.")}
     <form action="/servicos" role="search"><div class="searchbar"><label>Palavra-chave<input type="search" name="q" value="${esc(query.get("q") || "")}" placeholder="Serviço ou necessidade" maxlength="200"></label><button>Buscar</button></div>
-    <div class="filters">${menu("Categoria", "categoria", choices(categories), query)}${menu("Espécie", "especie", choices(unique(all.flatMap((e) => e.species || []))), query)}
+    <details class="filter-box"${["categoria", "especie", "acesso", "publico"].some((k) => query.get(k)) ? " open" : ""}><summary>Filtrar por categoria, espécie ou público</summary><div class="filters">${menu("Categoria", "categoria", choices(categories), query)}${menu("Espécie", "especie", choices(unique(all.flatMap((e) => e.species || []))), query)}
     ${menu("Condição de acesso", "acesso", Object.entries(costs), query)}${menu("Público", "publico", choices(unique(all.map((e) => e.audience || ""))), query)}
-    <button>Aplicar filtros</button>${link("/servicos", "Limpar filtros")}</div></form>
+    <button>Aplicar filtros</button>${link("/servicos", "Limpar filtros")}</div></details></form>
     <section>${
       related
         ? sectionHeading("Nenhum serviço próprio desta categoria") +
@@ -337,21 +337,16 @@ function calendar(
     const d = new Date(Date.UTC(y, m - 1 + n, 1));
     return d.toISOString().slice(0, 7);
   };
-  const byDay = new Map<string, Entry>();
-  for (const e of events) {
-    const d = localDay(e.start!);
-    if (!byDay.has(d)) byDay.set(d, e);
-  }
   const cells: string[] = Array(first.getUTCDay()).fill("<td></td>");
   for (let d = 1; d <= days; d++) {
     const iso = month + "-" + String(d).padStart(2, "0");
-    const e = byDay.get(iso);
+    const found = events.filter((e) => localDay(e.start!) === iso);
     const lead = leads.find((l) => l.day === iso);
     const label = dateLabel(iso);
     const now = iso === today ? ' aria-current="date"' : "";
     cells.push(
-      e
-        ? `<td><a class="has-event" href="${href("events", e)}" aria-label="${esc(label + ": " + e.title)}"${now}>${d}</a></td>`
+      found.length
+        ? `<td><a class="has-event" href="${found.length > 1 ? "#evento-" + esc(found[0].slug) : href("events", found[0])}" aria-label="${esc(label + ": " + found.map((e) => e.title).join("; "))}"${now}>${d}</a></td>`
         : lead
           ? `<td><a class="has-lead" href="#a-confirmar" aria-label="${esc(label + ": " + lead.title + ", a confirmar")}"${now}>${d}</a></td>`
           : `<td><span${iso === today ? ' class="today"' : ""}${now}>${d}</span></td>`,
@@ -372,7 +367,7 @@ function calendar(
   ];
   const sep = base.includes("?") ? "&" : "?";
   return `<section class="calendar" aria-labelledby="mes">
-    <div class="calendar-head"><a href="${esc(base + sep + "mes=" + shift(-1))}" aria-label="Mês anterior">‹</a><h2 id="mes">${esc(monthName.format(first))}</h2><a href="${esc(base + sep + "mes=" + shift(1))}" aria-label="Próximo mês">›</a></div>
+    <div class="calendar-head"><a href="${esc(base + sep + "mes=" + shift(-1) + "#mes")}" aria-label="Mês anterior">‹</a><h2 id="mes">${esc(monthName.format(first))}</h2><a href="${esc(base + sep + "mes=" + shift(1) + "#mes")}" aria-label="Próximo mês">›</a></div>
     <table><thead><tr>${week.map(([s, l]) => `<th scope="col"><abbr title="${l}">${s}</abbr></th>`).join("")}</tr></thead><tbody>${rows.join("")}</tbody></table>
     <ul class="legend"><li>Dia com evento</li>${leads.length ? '<li class="l-lead">Data a confirmar</li>' : ""}<li class="l-today">Hoje</li></ul>
   </section>`;
@@ -409,7 +404,7 @@ async function agendaView(
     : today.slice(0, 7);
   const base = type ? "/agenda?tipo=" + encodeURIComponent(type) : "/agenda";
   const sources = monitorSources.map((s) => link(s.url, s.title)).join(", ");
-  const leads = await openLeads(db, all);
+  const leads = await openLeads(db);
   return {
     wide: true,
     title,

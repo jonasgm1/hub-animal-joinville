@@ -61,6 +61,7 @@
   --green: #1d6b3a;
   --serif: "Fraunces", Georgia, "Times New Roman", serif;
   --sans: "Instrument Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --focus: var(--cobalt);
   --radius-lg: 28px;
   --radius: 20px;
   --shadow: 0 14px 36px rgb(6 29 107 / 0.16);
@@ -124,8 +125,20 @@ a {
 a:hover {
   color: var(--deep);
 }
+/* O ocre não chega a 3:1 no papel: cobalto no claro, ocre claro nas faixas escuras. */
+.alert,
+.band-deep,
+.request-box,
+.footer,
+.skip,
+.nav-cta {
+  --focus: var(--ochre-light);
+}
+.triage-panel {
+  --focus: var(--cobalt);
+}
 :focus-visible {
-  outline: 3px solid var(--ochre);
+  outline: 3px solid var(--focus);
   outline-offset: 3px;
   border-radius: 6px;
 }
@@ -366,7 +379,7 @@ main:focus {
   outline: none;
 }
 .search-pill:focus-within {
-  outline: 3px solid var(--ochre);
+  outline: 3px solid var(--focus);
   outline-offset: 2px;
 }
 .search-pill button {
@@ -650,15 +663,21 @@ main:focus {
   border-top: 1px solid var(--sand);
   padding-top: 10px;
 }
+.sources-box li > :last-child {
+  flex: none;
+}
+.sources-box summary {
+  cursor: pointer;
+  font-weight: 700;
+  min-height: 32px;
+}
 .sources-box .ok {
   color: var(--green);
   font-weight: 700;
-  white-space: nowrap;
 }
 .sources-box .fail {
   color: var(--rust);
   font-weight: 700;
-  white-space: nowrap;
 }
 .event-list {
   list-style: none;
@@ -889,6 +908,15 @@ form button:hover {
 .filters label {
   flex: 1 1 200px;
 }
+.filter-box {
+  margin-top: 16px;
+}
+.filter-box summary {
+  cursor: pointer;
+  font-weight: 700;
+  min-height: 44px;
+  padding: 8px 0;
+}
 .list {
   list-style: none;
   padding: 0;
@@ -1087,6 +1115,11 @@ form button:hover {
   color: var(--cream);
   font-weight: 700;
 }
+.calendar a[aria-current="date"] {
+  box-shadow:
+    0 0 0 2px var(--card),
+    0 0 0 4px var(--cobalt);
+}
 .calendar .has-event {
   background: var(--rust);
   color: var(--cream);
@@ -1199,14 +1232,34 @@ form button:hover {
 }
 
 @media (width < 720px) {
+  /* Só a lateral: "padding: 0 16px" zerava o respiro vertical de .page, .hero, faixa e rodapé. */
   .wrap {
-    padding: 0 16px;
+    padding-inline: 16px;
+  }
+  html {
+    scroll-padding-bottom: 88px;
   }
   body {
     padding-bottom: 76px;
   }
   .alert-inner {
     font-size: 0.875rem;
+    row-gap: 0;
+    padding-block: 6px;
+  }
+  .alert a {
+    display: inline-block;
+    padding-block: 4px;
+  }
+  .masthead-inner {
+    row-gap: 6px;
+    padding-block: 10px 4px;
+  }
+  .footer nav a,
+  .more,
+  .crumb a {
+    display: inline-block;
+    padding-block: 9px;
   }
   .nav {
     flex-wrap: nowrap;
@@ -1218,6 +1271,9 @@ form button:hover {
   }
   .nav a {
     white-space: nowrap;
+    padding-inline: 11px;
+    /* A rolagem horizontal corta contornos externos. */
+    outline-offset: -4px;
   }
   .hero {
     padding-bottom: 72px;
@@ -1245,8 +1301,17 @@ form button:hover {
     width: 72px;
     height: 72px;
   }
+  .date-block.big {
+    letter-spacing: 0;
+  }
   .date-block.big b {
     font-size: 1.875rem;
+  }
+  .calendar {
+    padding: 20px 14px;
+  }
+  .calendar table {
+    border-spacing: 3px;
   }
   .band-inner,
   .split {
@@ -1264,6 +1329,7 @@ form button:hover {
     align-items: center;
     gap: 10px;
     min-height: 52px;
+    padding: 8px 12px;
     border-radius: 18px;
     background: var(--rust);
     color: var(--cream);
@@ -1273,6 +1339,13 @@ form button:hover {
   }
   .call-bar:hover {
     color: var(--cream);
+  }
+  .call-bar b {
+    white-space: nowrap;
+  }
+  .call-bar:focus-visible {
+    outline-color: var(--cream);
+    outline-offset: -6px;
   }
   .detail dl {
     grid-template-columns: 1fr;
