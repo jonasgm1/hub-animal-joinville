@@ -25,6 +25,7 @@ for (const source of monitorSources) {
           url: row.url,
           published: row.published,
           draft: row.draft,
+          leads: row.leads,
         })),
       }),
     );

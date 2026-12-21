@@ -34,11 +34,13 @@ const calendarOrigin = "https://muellerjoinville.com.br";
 const listings: Record<string, { link: RegExp; topic?: RegExp; place?: string }> = {
   "https://www.gartenshopping.com.br": {
     link: /^\/detalhes-fique-por-dentro\/[a-z0-9-]+\/$/,
-    topic: /adoc|pet|cao|caes|gato|animal|patinha/,
+    topic: /ado[ct]|\b(pets?|cao|caes|caozinhos?|gat[oa]s?|animal|animais|patinhas?)\b/,
     place: "Garten Shopping",
   },
   "https://adotar.com.br": {
     link: /^\/feira-adocao\/[a-z0-9-]+\/?$/,
+    // The page opens with fairs from all over Brazil; each card names its city.
+    topic: /\bjoinville\b/,
   },
 };
 const agent = "AnimalJoinville";
@@ -66,6 +68,7 @@ async function download(
   url: string,
   fetcher: FetchPage,
   type: "text/html" | "text/plain",
+  truncate = false,
 ) {
   const max = type === "text/plain" ? 64 * 1024 : pageLimit;
   const controller = new AbortController();
@@ -90,7 +93,7 @@ async function download(
       .toLowerCase();
     if (
       mime !== type ||
-      Number(response.headers.get("content-length")) > max ||
+      (!truncate && Number(response.headers.get("content-length")) > max) ||
       !response.body
     ) {
       await response.body?.cancel();
@@ -104,9 +107,12 @@ async function download(
       for (;;) {
         const { done, value } = await reader.read();
         if (done) break;
+        const room = max - bytes;
         bytes += value.byteLength;
         if (bytes > max) {
           await reader.cancel();
+          if (truncate)
+            return html + decoder.decode(value.subarray(0, room), { stream: true });
           throw new Error("Fonte excedeu o limite de leitura.");
         }
         html += decoder.decode(value, { stream: true });
@@ -210,17 +216,21 @@ const months = [
 ];
 const pad = (n: number | string) => String(n).padStart(2, "0");
 
+// First day accepted by `ok`, from the publication day (Joinville time) up to `days` later.
+function scanDays(published: string, days: number, ok: (d: Date) => boolean) {
+  const p = new Date(Date.parse(published) - 3 * 3600000);
+  const base = Date.UTC(p.getUTCFullYear(), p.getUTCMonth(), p.getUTCDate());
+  for (let i = 0; i <= days; i++) {
+    const d = new Date(base + i * 86400000);
+    if (ok(d)) return d.toISOString().slice(0, 10);
+  }
+}
+
 // The announced day, read relative to the publication date in Joinville time (YYYY-MM-DD).
 export function announcedDay(body: string, published: string) {
   const t = fold(body);
-  const p = new Date(Date.parse(published) - 3 * 3600000);
-  const base = Date.UTC(p.getUTCFullYear(), p.getUTCMonth(), p.getUTCDate());
-  const scan = (days: number, ok: (d: Date) => boolean) => {
-    for (let i = 0; i <= days; i++) {
-      const d = new Date(base + i * 86400000);
-      if (ok(d)) return d.toISOString().slice(0, 10);
-    }
-  };
+  const scan = (days: number, ok: (d: Date) => boolean) =>
+    scanDays(published, days, ok);
   const w = new RegExp(
     String.raw`\b(?:neste|nesta|proximo|proxima)\s+(${weekdays.join("|")})(?:-feira)?(?:\s*\((\d{1,2})(?:/(\d{1,2}))?\))?`,
   ).exec(t);
@@ -246,6 +256,31 @@ export function announcedDay(body: string, published: string) {
     120,
     (d) => d.getUTCDate() === day && d.getUTCMonth() + 1 === month,
   );
+}
+
+/**
+ * Day of a "sábado, dia 13 de julho" or "sábado, 19/12" whose weekday matches the calendar.
+ * Garten re-stamped posts from 2024 and 2025 as "Publicado em 16/12/2026", so a bare "neste
+ * sábado" or "13 de julho" there may belong to a past year.
+ * shortcut: 2028 repeats the weekdays of 2022/2023, recheck Garten's old posts by then.
+ */
+function weekdayDate(body: string, published: string) {
+  for (const [, name, day, number, month] of fold(body).matchAll(
+    new RegExp(
+      String.raw`\b(${weekdays.join("|")})(?:-feira)?,?\s*\(?(?:dia\s+)?(\d{1,2})o?(?:/(\d{1,2})\b| de (${months.join("|")})\b)`,
+      "g",
+    ),
+  )) {
+    const found = scanDays(
+      published,
+      120,
+      (d) =>
+        d.getUTCDate() === +day &&
+        d.getUTCMonth() + 1 === (number ? +number : months.indexOf(month) + 1) &&
+        d.getUTCDay() === weekdays.indexOf(name),
+    );
+    if (found) return found;
+  }
 }
 
 // An automatic event, only when the day, the hours and an address-like place are all stated.
@@ -398,10 +433,13 @@ export function listingPage(
   const topic = fold(title + " " + body);
   if (!title || !/\bjoinville\b/.test(topic) || !/\badocao\b/.test(topic))
     return undefined;
+  const start = /"startDate":\s*"(\d{4}-\d{2}-\d{2})/.exec(html)?.[1];
   const full = /\b(\d{1,2})\/(\d{1,2})\/(\d{4})\b/.exec(body);
-  const day = full
-    ? full[3] + "-" + pad(full[2]) + "-" + pad(full[1])
-    : announcedDay(body, published);
+  const day =
+    start ??
+    (full
+      ? full[3] + "-" + pad(full[2]) + "-" + pad(full[1])
+      : weekdayDate(body, published));
   if (!day || day < now.slice(0, 10)) return undefined;
   return {
     url,
@@ -504,14 +542,15 @@ export async function observe(
   const delay = policy.getCrawlDelay(agent) ?? 0;
   if (delay > 10)
     throw new Error("Intervalo de coleta da origem exige revisão.");
-  const page = async (url: string) => {
+  const page = async (url: string, truncate = false) => {
     if (policy.isAllowed(url, agent) !== true)
       throw new Error("Consulta bloqueada por robots.txt.");
     if (delay > 0)
       await new Promise((resolve) => setTimeout(resolve, delay * 1000));
-    return download(url, fetcher, "text/html");
+    return download(url, fetcher, "text/html", truncate);
   };
-  const html = await page(known.url);
+  // Garten lists every post since 2022, newest first (1 MB): the start is enough.
+  const html = await page(known.url, known.kind === "listing");
   if (known.kind === "calendar") {
     const excerpt =
       /Confira a programação\s+\d{4}([\s\S]{0,9000}?)(?:Valor:|<\/article>)/i.exec(
