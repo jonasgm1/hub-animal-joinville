@@ -12,6 +12,7 @@ import {
 } from "../src/model";
 import { maintenance } from "../src/maintenance";
 import { monitorSources } from "../src/collect";
+import { localDay, openLeads } from "../src/parts";
 import { readFileSync } from "node:fs";
 const origin = "https://local.example";
 function setup() {
@@ -311,6 +312,58 @@ it("mostra datas a confirmar na agenda sem criar eventos e esconde as já cobert
   expect(agenda).toContain("Feira de adoção de teste");
   expect(agenda).toContain('class="has-lead"');
   expect(agenda).not.toContain("Feira antiga");
+});
+
+it("só esconde a data a confirmar quando há evento no mesmo dia e lugar, mesmo já encerrado", async () => {
+  const { db, sql } = setup();
+  const today = localDay(new Date());
+  sql.prepare("INSERT INTO sources(id,url,kind) VALUES('s','s','listing')").run();
+  sql
+    .prepare(
+      "INSERT INTO events(slug,data,source_id,identity,ends_at,status,actor,updated_at) VALUES('hoje',?,'s','id',?,'archived','agenda','x')",
+    )
+    .run(
+      JSON.stringify({ start: today + "T13:00:00.000Z", location: "Shopping Mueller, Joinville/SC" }),
+      today + "T18:00:00.000Z",
+    );
+  const add = sql.prepare(
+    "INSERT INTO leads(id,source_id,url,day,title,place,observed_at) VALUES(?,'s',?,?,'Feira',?,'x')",
+  );
+  add.run("a", "https://a.example/1", today, "Shopping Mueller");
+  add.run("b", "https://b.example/2", today, "Garten Shopping");
+  add.run("c", "https://c.example/3", today, null);
+  expect((await openLeads(db)).map((l) => l.place)).toEqual(["Garten Shopping"]);
+});
+
+it("atualiza ou retira o evento coletado quando a notícia muda", async () => {
+  const { db, sql } = setup();
+  await syncCatalog(db);
+  const link =
+    "https://www.joinville.sc.gov.br/noticias/cbea-realiza-feira-de-adocao-teste/";
+  const run = (text: string) =>
+    maintenance(db, (async (url: string) => {
+      if (url.endsWith("/robots.txt"))
+        return new Response("User-agent: *\nAllow: /\n", { headers: { "content-type": "text/plain" } });
+      const page = url.includes("post_type=noticia")
+        ? `<main><h1>Buscando em Notícias</h1><a href="${link}">CBEA realiza feira de adoção</a></main>`
+        : `<html><head><meta property="article:published_time" content="${new Date().toISOString()}"></head><body><main><h1>CBEA realiza feira de adoção</h1><article><p>${text}</p></article></main></body></html>`;
+      return new Response(page, { headers: { "content-type": "text/html" } });
+    }) as typeof fetch);
+  const soon = new Date(Date.now() + 10 * 86400000);
+  const day = localDay(soon).slice(8) + "/" + localDay(soon).slice(5, 7);
+  const news = (hours: string) =>
+    `A feira de adoção do CBEA acontece em ${day}, ${hours}, na Arena Joinville (rua Inácio Bastos, 1.084).`;
+  const rows = () =>
+    sql
+      .prepare("SELECT status,substr(ends_at,12,5) AS ends FROM events WHERE source_id=?")
+      .all(link)
+      .map((r) => ({ ...r }));
+  await run(news("das 9h às 13h"));
+  expect(rows()).toEqual([{ status: "published", ends: "16:00" }]);
+  await run(news("das 9h às 15h"));
+  expect(rows()).toEqual([{ status: "published", ends: "18:00" }]);
+  await run("O evento foi adiado. " + news("das 9h às 15h"));
+  expect(rows()).toEqual([{ status: "archived", ends: "18:00" }]);
 });
 
 it("mostra a triagem no início e troca de painel pelo link, sem JavaScript", async () => {

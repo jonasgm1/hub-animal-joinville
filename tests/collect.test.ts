@@ -210,6 +210,39 @@ describe("Rascunhos de eventos a partir das notícias", () => {
       ),
     ).toBeUndefined();
   });
+  it("aceita outras grafias de horário e o endereço antes do horário", () => {
+    const read = (text: string) => {
+      const d = draftEvent("Feira de adoção", text, articleUrl, "2026-08-06T20:52:35.000Z");
+      return d && [d.start!.slice(11, 16), d.end!.slice(11, 16), d.location];
+    };
+    const place = "Arena Joinville (rua Inácio Bastos, 1.084), Joinville/SC";
+    const at = (when: string) =>
+      `Neste domingo, o CBEA realiza feira de adoção, ${when}, na Arena Joinville (rua Inácio Bastos, 1.084).`;
+    expect(read(at("das 9 às 13h"))).toEqual(["12:00", "16:00", place]);
+    expect(read(at("das 9h30min às 13 horas"))).toEqual(["12:30", "16:00", place]);
+    expect(read(at("das 9:00 às 13:30"))).toEqual(["12:00", "16:30", place]);
+    expect(
+      read("No próximo domingo (9/8), o CBEA realiza feira de adoção na Arena Joinville (rua Inácio Bastos, 1.084), das 9h às 13h."),
+    ).toEqual(["12:00", "16:00", place]);
+    expect(announcedDay("No sábado (8), haverá feira.", "2026-08-06T20:52:35Z")).toBe("2026-08-08");
+    expect(announcedDay("No sábado (9/8), haverá feira.", "2026-08-06T20:52:35Z")).toBeUndefined();
+  });
+  it("não publica evento cancelado ou adiado", () => {
+    for (const text of ["Foi cancelada a feira. " + body, body + " Se chover, o evento será adiado."])
+      expect(draftEvent("Feira de adoção", text, articleUrl, "2026-08-06T20:52:35.000Z")).toBeUndefined();
+  });
+  it("transforma notícia com data e sem horário completo em data a confirmar", async () => {
+    const page = (title: string) =>
+      `<html><head><meta property="article:published_time" content="2026-12-02T20:51:22+00:00" /></head><body><main><h1>${title}</h1><article><p>No próximo sábado (5/12), a Praça Nereu Ramos, no Centro de Joinville, recebe o Dog Jingle Bell. O evento começa às 17h, com uma feira de adoção.</p></article></main></body></html>`;
+    const read = async (title: string) =>
+      (await observe(events, route({ [articleUrl]: () => html(page(title)) })))[0];
+    const seen = await read("Dog Jingle Bell promove feira de adoção");
+    expect(seen.draft).toBeUndefined();
+    expect(seen.leads).toEqual([
+      { day: "2026-12-05", title: "Dog Jingle Bell promove feira de adoção", url: articleUrl },
+    ]);
+    expect((await read("Feira de adoção é cancelada")).leads).toBeUndefined();
+  });
   it("anexa data de publicação e rascunho à observação da notícia", async () => {
     const page = `<html><head><meta property="article:published_time" content="2026-10-15T15:00:00+00:00" /></head><body><main><h1>CBEA realiza feira de adoção</h1><article><p>${body}</p></article></main></body></html>`;
     const [o] = await observe(

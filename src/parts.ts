@@ -1,7 +1,7 @@
 // Small HTML pieces shared by the home, the agenda and the detail pages.
 import { monitorSources } from "./collect";
 import { esc, link } from "./html";
-import { dateLabel, paths, safeUrl, type Entry, type Table } from "./model";
+import { dateLabel, norm, paths, safeUrl, type Entry, type Table } from "./model";
 
 const zone = "America/Sao_Paulo";
 export const clock = new Intl.DateTimeFormat("pt-BR", {
@@ -190,8 +190,12 @@ export interface LeadRow {
   title: string;
   place: string | null;
 }
-/** Future dates from the sources that no published event covers yet. */
-export async function openLeads(db: D1Database, events: Entry[]) {
+/**
+ * Future dates from the sources that no event covers yet. An event covers a lead on the same
+ * day at the same place; a lead without a place is covered by any event that day. Events that
+ * ended today still count, so a fair does not come back as "a confirmar" after it closes.
+ */
+export async function openLeads(db: D1Database) {
   const today = localDay(new Date());
   const { results } = await db
     .prepare(
@@ -199,8 +203,20 @@ export async function openLeads(db: D1Database, events: Entry[]) {
     )
     .bind(today)
     .all<LeadRow>();
-  const covered = new Set(events.map((e) => localDay(e.start!)));
-  return results.filter((l) => !covered.has(l.day));
+  const { results: events } = await db
+    .prepare(
+      "SELECT json_extract(data,'$.start') AS start,json_extract(data,'$.location') AS location FROM events WHERE ends_at>=? AND (status='published' OR actor='agenda')",
+    )
+    .bind(today + "T03:00:00.000Z")
+    .all<{ start: string; location: string | null }>();
+  return results.filter(
+    (l) =>
+      !events.some(
+        (e) =>
+          localDay(e.start) === l.day &&
+          (!l.place || norm(e.location || "").includes(norm(l.place))),
+      ),
+  );
 }
 export function leadList(leads: LeadRow[]) {
   return `<ul class="leads">${leads

@@ -404,7 +404,7 @@ async function agendaView(
     : today.slice(0, 7);
   const base = type ? "/agenda?tipo=" + encodeURIComponent(type) : "/agenda";
   const sources = monitorSources.map((s) => link(s.url, s.title)).join(", ");
-  const leads = await openLeads(db, all);
+  const leads = await openLeads(db);
   return {
     wide: true,
     title,
