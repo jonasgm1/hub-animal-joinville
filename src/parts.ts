@@ -159,6 +159,7 @@ export async function sourceRuns(db: D1Database): Promise<SourceRun[]> {
 /** Compact source list: "Prefeitura · notícias ... — lida". */
 export function sourcesBox(runs: SourceRun[]) {
   const last = runs
+    .filter((r) => r.status === "ok")
     .map((r) => r.at)
     .filter(Boolean)
     .sort()
@@ -169,8 +170,8 @@ export function sourcesBox(runs: SourceRun[]) {
       : r.status === "failed"
         ? `<span class="fail">falhou</span>`
         : `<span>aguardando</span>`;
-  return `<div class="sources-box"><strong>${last ? `Fontes lidas em <time datetime="${esc(last)}">${esc(dateLabel(last, true))}</time>` : "Fontes da coleta automática"}</strong>
-    <ul>${runs.map((r) => `<li><span>${esc(r.title)}</span>${state(r)}</li>`).join("")}</ul></div>`;
+  return `<details class="sources-box"><summary>${last ? `Fontes lidas em <time datetime="${esc(last)}">${esc(dateLabel(last, true))}</time>` : "Fontes da coleta automática"}</summary>
+    <ul>${runs.map((r) => `<li><span>${esc(r.title)}</span>${state(r)}</li>`).join("")}</ul></details>`;
 }
 
 export function fairSources() {
